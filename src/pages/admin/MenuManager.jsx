@@ -7,6 +7,7 @@ import {
   doc, serverTimestamp, query, orderBy, getDocs
 } from 'firebase/firestore';
 import { Plus, Trash2, Pencil, X, Leaf, Drumstick } from 'lucide-react';
+import { normalizeImageUrl } from '../../lib/utils';
 
 export default function MenuManager() {
   const { user } = useAuth();
@@ -61,19 +62,29 @@ export default function MenuManager() {
 
   const addCategory = async () => {
     if (!newCatName.trim() || !user) return;
-    await addDoc(collection(db, 'restaurants', user.uid, 'categories'), {
-      name: newCatName.trim(), createdAt: serverTimestamp()
-    });
-    setNewCatName('');
-    setShowCatModal(false);
+    try {
+      await addDoc(collection(db, 'restaurants', user.uid, 'categories'), {
+        name: newCatName.trim(), createdAt: serverTimestamp()
+      });
+      setNewCatName('');
+      setShowCatModal(false);
+    } catch (err) {
+      console.error('Add category failed:', err);
+      alert('Failed to create category. Please try again.');
+    }
   };
 
   const deleteCategory = async (catId) => {
     if (!user || !window.confirm('Delete this category and all its items?')) return;
-    const itemsSnap = await getDocs(collection(db, 'restaurants', user.uid, 'categories', catId, 'items'));
-    const deletePromises = itemsSnap.docs.map(d => deleteDoc(d.ref));
-    await Promise.all(deletePromises);
-    await deleteDoc(doc(db, 'restaurants', user.uid, 'categories', catId));
+    try {
+      const itemsSnap = await getDocs(collection(db, 'restaurants', user.uid, 'categories', catId, 'items'));
+      const deletePromises = itemsSnap.docs.map(d => deleteDoc(d.ref));
+      await Promise.all(deletePromises);
+      await deleteDoc(doc(db, 'restaurants', user.uid, 'categories', catId));
+    } catch (err) {
+      console.error('Delete category failed:', err);
+      alert('Failed to delete category. Please try again.');
+    }
   };
 
   return (
@@ -144,23 +155,34 @@ export default function MenuManager() {
 }
 
 function ItemRow({ item, currency, catId, userId, isLast, onEdit }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const imgUrl = normalizeImageUrl(item.image);
+
   const toggleAvailable = async () => {
-    await updateDoc(doc(db, 'restaurants', userId, 'categories', catId, 'items', item.id), {
-      available: item.available === false ? true : false
-    });
+    try {
+      await updateDoc(doc(db, 'restaurants', userId, 'categories', catId, 'items', item.id), {
+        available: item.available === false ? true : false
+      });
+    } catch (err) {
+      console.error('Toggle availability failed:', err);
+    }
   };
 
   const deleteItem = async () => {
-    if (window.confirm(`Delete "${item.name}"?`)) {
+    if (!window.confirm(`Delete "${item.name}"?`)) return;
+    try {
       await deleteDoc(doc(db, 'restaurants', userId, 'categories', catId, 'items', item.id));
+    } catch (err) {
+      console.error('Delete item failed:', err);
+      alert('Failed to delete item. Please try again.');
     }
   };
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', borderBottom: isLast ? 'none' : '1px solid var(--border)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1, minWidth: 0 }}>
-        {item.image ? (
-          <img src={item.image} alt={item.name} style={{ width: '48px', height: '48px', borderRadius: '10px', objectFit: 'cover', flexShrink: 0 }} />
+        {imgUrl && !imgFailed ? (
+          <img src={imgUrl} alt={item.name} referrerPolicy="no-referrer" onError={() => setImgFailed(true)} style={{ width: '48px', height: '48px', borderRadius: '10px', objectFit: 'cover', flexShrink: 0 }} />
         ) : (
           <div style={{ width: '48px', height: '48px', borderRadius: '10px', background: 'var(--bg-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem', flexShrink: 0 }}>🍽️</div>
         )}
@@ -192,37 +214,48 @@ function ItemRow({ item, currency, catId, userId, isLast, onEdit }) {
 function ItemModal({ catId, item, userId, onClose }) {
   const [name, setName] = useState(item?.name || '');
   const [description, setDescription] = useState(item?.description || '');
-  const [price, setPrice] = useState(item?.price || '');
+  const [price, setPrice] = useState(item?.price != null ? String(item.price) : '');
   const [image, setImage] = useState(item?.image || '');
   const [isVeg, setIsVeg] = useState(item?.isVeg ?? true);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (!name.trim() || !price) return;
+    const numericPrice = Number(price);
+    if (!name.trim() || price === '' || !Number.isFinite(numericPrice) || numericPrice < 0) {
+      setSaveError('Please enter a valid dish name and price (0 or more).');
+      return;
+    }
+    setSaveError('');
     setSaving(true);
 
     const payload = {
       name: name.trim(),
       description: description.trim(),
-      price: parseFloat(price) || 0,
-      image: image.trim(),
+      price: numericPrice,
+      image: normalizeImageUrl(image),
       isVeg,
       updatedAt: serverTimestamp()
     };
 
-    if (item) {
-      await updateDoc(doc(db, 'restaurants', userId, 'categories', catId, 'items', item.id), payload);
-    } else {
-      await addDoc(collection(db, 'restaurants', userId, 'categories', catId, 'items'), {
-        ...payload,
-        available: true,
-        createdAt: serverTimestamp()
-      });
+    try {
+      if (item) {
+        await updateDoc(doc(db, 'restaurants', userId, 'categories', catId, 'items', item.id), payload);
+      } else {
+        await addDoc(collection(db, 'restaurants', userId, 'categories', catId, 'items'), {
+          ...payload,
+          available: true,
+          createdAt: serverTimestamp()
+        });
+      }
+      onClose();
+    } catch (err) {
+      console.error('Save dish failed:', err);
+      setSaveError('Failed to save dish. Please check your connection and try again.');
+    } finally {
+      setSaving(false);
     }
-
-    setSaving(false);
-    onClose();
   };
 
   return (
@@ -261,8 +294,12 @@ function ItemModal({ catId, item, userId, onClose }) {
 
           <div>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: 'var(--text-muted)', marginBottom: '6px' }}>Image URL</label>
-            <input className="input-field" placeholder="https://example.com/photo.jpg" value={image} onChange={e => setImage(e.target.value)} />
+            <input type="text" className="input-field" placeholder="https://... or Google Drive / Dropbox / image link" value={image} onChange={e => setImage(e.target.value)} />
           </div>
+
+          {saveError && (
+            <div style={{ color: '#ff4757', fontSize: '0.82rem', fontWeight: '600' }}>{saveError}</div>
+          )}
 
           <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '10px' }}>
             <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>

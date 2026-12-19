@@ -19,7 +19,11 @@ export default function StaffLogin() {
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  // Portal link mode: preload restaurant + waiters automatically
+  // Portal link mode: preload restaurant + waiters, but STILL require the
+  // restaurant's 4-digit staff PIN when configured so a leaked URL alone is not enough.
+  const [restaurantStaffPin, setRestaurantStaffPin] = useState('');
+  const [portalRestPin, setPortalRestPin] = useState('');
+
   useEffect(() => {
     if (!paramId) return;
     let subscribed = true;
@@ -36,9 +40,10 @@ export default function StaffLogin() {
         const list = waitersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
         if (!subscribed) return;
         if (list.length === 0) {
-          setError('No waiters have been added yet. Ask the manager to add waiters in DinePulse Admin → Waiters.');
+          setError('No waiters have been added yet. Ask the manager to add waiters in QResto Admin → Waiters.');
         } else {
           setRestaurantName(data.name || '');
+          setRestaurantStaffPin(data.staffPin || '');
           setWaiters(list);
         }
       } catch (err) {
@@ -81,7 +86,7 @@ export default function StaffLogin() {
       const list = waitersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 
       if (list.length === 0) {
-        setError('No waiters have been added yet. Ask the manager to add waiters in DinePulse Admin → Waiters.');
+        setError('No waiters have been added yet. Ask the manager to add waiters in QResto Admin → Waiters.');
         setLoading(false);
         return;
       }
@@ -94,19 +99,24 @@ export default function StaffLogin() {
       console.error(err);
       setError(
         err?.code === 'permission-denied'
-          ? 'Access blocked: publish the "staff" Firestore rules first (see DinePulse Admin → Waiters → setup note).'
+          ? 'Access blocked: publish the "staff" Firestore rules first (see QResto Admin → Waiters → setup note).'
           : 'An error occurred. Please try again.'
       );
       setLoading(false);
     }
   };
 
-  // Step 2: waiter identifies themselves with personal PIN
+  // Step 2: waiter identifies themselves with restaurant PIN (if portal link) + personal PIN
   const handleWaiterLogin = (e) => {
     e.preventDefault();
     setError('');
     if (!waiters.find(w => w.id === waiterId)) {
       setError('Please select your name.');
+      return;
+    }
+
+    if (paramId && restaurantStaffPin && portalRestPin.trim() !== restaurantStaffPin) {
+      setError('Incorrect restaurant access PIN.');
       return;
     }
 
@@ -124,7 +134,8 @@ export default function StaffLogin() {
         restaurantId: restaurantId.trim(),
         restaurantName: restaurantName,
         staffId: waiter.id,
-        staffName: waiter.name
+        staffName: waiter.name,
+        loginAt: Date.now(),
       }));
       navigate('/staff/dashboard');
     } catch (err) {
@@ -139,8 +150,8 @@ export default function StaffLogin() {
       <div style={{ background: 'var(--surface)', padding: '40px', borderRadius: '24px', width: '100%', maxWidth: '400px', border: '1px solid var(--border)', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
         <div style={{ textAlign: 'center', marginBottom: '32px' }}>
           <h1 style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', fontWeight: '800', fontSize: '2rem', letterSpacing: '-0.5px', marginBottom: '8px' }}>
-            <img src="/logo.png" alt="DinePulse" style={{ height: '36px', width: 'auto', borderRadius: '8px' }} />
-            DinePulse <span className="text-gradient">Staff</span>
+            <img src="/logo.png" alt="QResto" style={{ height: '36px', width: 'auto', borderRadius: '8px' }} />
+            QResto <span className="text-gradient">Staff</span>
           </h1>
           {paramId ? (
             <p style={{ color: 'var(--text-muted)', fontWeight: '700' }}>
@@ -208,6 +219,24 @@ export default function StaffLogin() {
                 ))}
               </select>
             </div>
+
+            {paramId && restaurantStaffPin && (
+              <div>
+                <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-muted)' }}>Restaurant Access PIN</label>
+                <input
+                  className="input-field"
+                  type="password"
+                  inputMode="numeric"
+                  pattern="\d{4}"
+                  maxLength={4}
+                  value={portalRestPin}
+                  onChange={e => setPortalRestPin(e.target.value.replace(/\D/g, ''))}
+                  placeholder="Restaurant PIN"
+                  style={{ letterSpacing: '4px', fontSize: '1.1rem' }}
+                  required
+                />
+              </div>
+            )}
 
             <div>
               <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-muted)' }}>Your personal PIN</label>

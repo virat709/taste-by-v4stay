@@ -1,16 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="18" fill="url(#gold-bg)"/>
-  <!-- Dining Cloche Plate -->
-  <path d="M16 38C16 27.5066 23.1634 19 32 19C40.8366 19 48 27.5066 48 38H16Z" stroke="#060709" stroke-width="4" stroke-linejoin="round"/>
-  <circle cx="32" cy="15" r="3.5" fill="#060709"/>
-  <path d="M14 42H50" stroke="#060709" stroke-width="4" stroke-linecap="round"/>
-  <!-- Pulse spark wave inside -->
-  <path d="M22 33L27 28L31 34L36 26L41 33" stroke="#060709" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="gold-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FCD34D"/>
-      <stop offset="0.5" stop-color="#F59E0B"/>
-      <stop offset="1" stop-color="#D97706"/>
+    <linearGradient id="qresto-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fcd34d" />
+      <stop offset="50%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#d97706" />
     </linearGradient>
   </defs>
+  <rect width="64" height="64" rx="16" fill="#060709" />
+  <rect x="2.5" y="2.5" width="59" height="59" rx="14" fill="none" stroke="url(#qresto-gold)" stroke-width="2" stroke-opacity="0.45" />
+  <!-- Stylized Q ring -->
+  <circle cx="30" cy="31" r="15" fill="none" stroke="url(#qresto-gold)" stroke-width="6" />
+  <!-- Q tail -->
+  <path d="M36 37 L49 50" stroke="url(#qresto-gold)" stroke-width="6" stroke-linecap="round" />
+  <!-- QR finder accent -->
+  <rect x="43" y="13" width="9" height="9" rx="2" fill="none" stroke="#fcd34d" stroke-width="2.2" />
+  <rect x="46" y="16" width="3" height="3" rx="0.6" fill="#fcd34d" />
 </svg>

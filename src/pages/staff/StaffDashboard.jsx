@@ -14,7 +14,7 @@ import {
   filterStaffTodayOrders, resolveClaim,
 } from '../../lib/orderLogic';
 
-const HEARTBEAT_MS = 30 * 1000; // every 30s: prove presence + add online seconds
+const HEARTBEAT_MS = 40 * 1000; // every 40s: prove presence + add online seconds
 
 export default function StaffDashboard() {
   const navigate = useNavigate();
@@ -35,7 +35,9 @@ export default function StaffDashboard() {
   const [dutyError, setDutyError] = useState(''); // visible clock-in/off failure
   const audioRef = useRef(null);
   const prevUnclaimedCount = useRef(0);
+  const hasLoadedOrdersRef = useRef(false);
   const shiftIdRef = useRef(null);
+  const waiterRef = useRef(null);
 
   // Redirect to the login screen when there is no valid session
   useEffect(() => {
@@ -45,7 +47,7 @@ export default function StaffDashboard() {
   // ── Shift helpers ─────────────────────────────────────────────────────────
   // Opens (or re-attaches to) the current duty shift. One doc per shift:
   // { startedAt, endedAt, onlineSeconds, ordersPicked } — the manager sees
-  // these in DinePulse Admin → Waiters.
+  // these in QResto Admin → Waiters.
   const ensureShift = async (sess = session) => {
     if (!sess?.restaurantId || !sess?.staffId) return null;
     try {
@@ -86,14 +88,18 @@ export default function StaffDashboard() {
     shiftIdRef.current = null;
   };
 
-  // ── Clock-in: go online + open shift (reset daily stats if needed) ────────
+  // Verify session against live Firestore staff doc + clock in
   useEffect(() => {
     if (!session?.staffId || !session?.restaurantId) return;
     const staffRef = doc(db, 'restaurants', session.restaurantId, 'staff', session.staffId);
 
     getDoc(staffRef).then(snap => {
-      if (!snap.exists()) return navigate('/staff');
+      if (!snap.exists() || snap.data().name !== session.staffName) {
+        localStorage.removeItem('staffSession');
+        return navigate('/staff');
+      }
       const d = snap.data();
+      waiterRef.current = d;
       const updates = {
         isOnline: true,
         onlineSince: serverTimestamp(),
@@ -108,7 +114,7 @@ export default function StaffDashboard() {
         console.error('Clock-in failed:', err);
         setDutyError(
           err?.code === 'permission-denied'
-            ? 'Going online is blocked by Firestore rules. Ask the manager to publish the latest rules from DinePulse Admin → Waiters → setup note.'
+            ? 'Going online is blocked by Firestore rules. Ask the manager to publish the latest rules from QResto Admin → Waiters → setup note.'
             : 'Could not go online. Check your internet connection and open the portal again.'
         );
       });
@@ -122,21 +128,27 @@ export default function StaffDashboard() {
     if (!session?.restaurantId || !session?.staffId || offDuty) return;
     const staffRef = doc(db, 'restaurants', session.restaurantId, 'staff', session.staffId);
     return onSnapshot(staffRef, snap => {
-      if (snap.exists()) setWaiter(snap.data());
+      if (snap.exists()) {
+        const d = snap.data();
+        waiterRef.current = d;
+        setWaiter(d);
+      }
     });
   }, [session, offDuty]);
 
-  // ── Heartbeat: every 30s while on duty, add 30s to today's online counter
-  //    (staff doc for quick stats + shift doc for exact shift duration) ──────
+  // ── Heartbeat: every 40s while on duty, add 40s to today's online counter ──
+  // Waits one full interval before crediting time so page refreshes don't add
+  // fake seconds, and resets daily counters cleanly on midnight rollover.
   useEffect(() => {
     if (!session?.restaurantId || !session?.staffId || offDuty) return;
     const staffRef = doc(db, 'restaurants', session.restaurantId, 'staff', session.staffId);
     const beat = () => {
-      updateDoc(staffRef, {
-        lastActive: serverTimestamp(),
-        onlineSeconds: increment(HEARTBEAT_MS / 1000),
-        statsDate: todayKey(),
-      }).catch(() => {});
+      const today = todayKey();
+      const rolledOver = waiterRef.current?.statsDate && waiterRef.current.statsDate !== today;
+      const staffPayload = rolledOver
+        ? { lastActive: serverTimestamp(), onlineSeconds: HEARTBEAT_MS / 1000, ordersPicked: 0, statsDate: today }
+        : { lastActive: serverTimestamp(), onlineSeconds: increment(HEARTBEAT_MS / 1000), statsDate: today };
+      updateDoc(staffRef, staffPayload).catch(() => {});
       if (shiftIdRef.current) {
         updateDoc(
           doc(db, 'restaurants', session.restaurantId, 'staff', session.staffId, 'shifts', shiftIdRef.current),
@@ -144,17 +156,17 @@ export default function StaffDashboard() {
         ).catch(() => {});
       }
     };
-    beat();
     const iv = setInterval(beat, HEARTBEAT_MS);
     return () => clearInterval(iv);
   }, [session, offDuty]);
 
-  // ── Live order feed ───────────────────────────────────────────────────────
+  // ── Live order feed (bounded to 100 most recent orders) ───────────────────
   useEffect(() => {
     if (!session?.restaurantId || offDuty) return;
 
-    const q = query(collection(db, 'restaurants', session.restaurantId, 'orders'), orderBy('createdAt', 'desc'));
+    const q = query(collection(db, 'restaurants', session.restaurantId, 'orders'), orderBy('createdAt', 'desc'), limit(100));
     const unsubOrders = onSnapshot(q, snap => {
+      hasLoadedOrdersRef.current = true;
       setOrders(filterStaffTodayOrders(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
     });
 
@@ -165,7 +177,11 @@ export default function StaffDashboard() {
 
   const updateStatus = async (orderId, status) => {
     if (!session?.restaurantId) return;
-    await updateDoc(doc(db, 'restaurants', session.restaurantId, 'orders', orderId), { status });
+    try {
+      await updateDoc(doc(db, 'restaurants', session.restaurantId, 'orders', orderId), { status });
+    } catch (err) {
+      console.error('Update order status failed:', err);
+    }
   };
 
   // 🤝 Swiggy-style claim: first waiter to tap wins. Implemented with a
@@ -184,14 +200,19 @@ export default function StaffDashboard() {
           // · 'aborted': deleted / status moved on. Never touch the doc.
           throw new Error('ORDER_CLAIMED');
         }
+        const today = todayKey();
+        const staffSnap = await tx.get(staffRef);
+        const rolledOver = staffSnap.exists() && staffSnap.data().statsDate !== today;
         tx.update(orderRef, {
           pickedBy: { id: session.staffId, name: session.staffName },
           pickedAt: serverTimestamp(),
         });
-        tx.update(staffRef, {
-          ordersPicked: increment(1),
-          statsDate: todayKey(),
-        });
+        tx.update(
+          staffRef,
+          rolledOver
+            ? { ordersPicked: 1, onlineSeconds: 0, statsDate: today }
+            : { ordersPicked: increment(1), statsDate: today }
+        );
         if (shiftIdRef.current) {
           tx.update(
             doc(db, 'restaurants', session.restaurantId, 'staff', session.staffId, 'shifts', shiftIdRef.current),
@@ -208,7 +229,11 @@ export default function StaffDashboard() {
 
   const markSentToKitchen = async (orderId) => {
     if (!session?.restaurantId) return;
-    await updateDoc(doc(db, 'restaurants', session.restaurantId, 'orders', orderId), { sentToKitchen: true });
+    try {
+      await updateDoc(doc(db, 'restaurants', session.restaurantId, 'orders', orderId), { sentToKitchen: true });
+    } catch (err) {
+      console.error('Mark sent to kitchen failed:', err);
+    }
   };
 
   // ── Go off duty (shift over) ──────────────────────────────────────────────
@@ -254,10 +279,10 @@ export default function StaffDashboard() {
 
   const unclaimedCount = orders.filter(o => o.status === 'pending' && !o.pickedBy).length;
 
-  // 🔔 Alert when new UNCLAIMED orders arrive
+  // 🔔 Alert only when NEW unclaimed orders arrive after initial load
   useEffect(() => {
     const unclaimed = orders.filter(o => o.status === 'pending' && !o.pickedBy).length;
-    if (unclaimed > prevUnclaimedCount.current && prevUnclaimedCount.current >= 0 && session && !offDuty) {
+    if (hasLoadedOrdersRef.current && unclaimed > prevUnclaimedCount.current && prevUnclaimedCount.current > 0 && session && !offDuty) {
       try { audioRef.current?.play(); } catch {}
     }
     prevUnclaimedCount.current = unclaimed;
@@ -307,8 +332,8 @@ export default function StaffDashboard() {
       <header style={{ background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: '16px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, zIndex: 10, flexWrap: 'wrap', gap: '10px', rowGap: '8px' }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '800', fontSize: '1.2rem', letterSpacing: '-0.5px' }}>
-            <img src="/logo.png" alt="DinePulse" style={{ height: '26px', width: 'auto', borderRadius: '6px' }} />
-            <span>DinePulse Staff</span>
+            <img src="/logo.png" alt="QResto" style={{ height: '26px', width: 'auto', borderRadius: '6px' }} />
+            <span>QResto Staff</span>
           </div>
           <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '160px' }}>{session.restaurantName}</span>
@@ -418,8 +443,8 @@ function StaffOrderCard({ order, isMine, onUpdateStatus, onPickUp, onMarkSentToK
   const kitchenBtnText = isSent ? 'Sent' : 'Kitchen';
 
   const handleKitchenPrint = () => {
-    printKitchenTicket(order);
-    if (onMarkSentToKitchen) onMarkSentToKitchen(order.id);
+    const opened = printKitchenTicket(order);
+    if (opened && onMarkSentToKitchen) onMarkSentToKitchen(order.id);
   };
 
   // ── UNCLAIMED: big Pick Up CTA (Swiggy-style race) ──
@@ -445,9 +470,13 @@ function StaffOrderCard({ order, isMine, onUpdateStatus, onPickUp, onMarkSentToK
                 {order.instructions && (
                   <span style={{ fontSize: '0.82rem', color: '#ff4757', fontWeight: '600' }}>📝 {order.instructions}</span>
                 )}
-                {(order.paymentMethod === 'UPI' || order.paymentStatus === 'paid') && (
-                  <span style={{ background: 'rgba(46,213,115,0.08)', color: '#2ed573', padding: '1px 5px', borderRadius: '4px', fontSize: '0.72rem', fontWeight: '700' }}>
-                    {order.paymentMethod === 'UPI' ? 'UPI Paid' : order.paymentMethod + ' ✓'}
+                {(order.paymentMethod === 'UPI' || order.paymentMethod === 'UPI QR' || order.paymentStatus === 'paid' || order.paymentStatus === 'pending_verification') && (
+                  <span style={{
+                    background: order.paymentStatus === 'paid' ? 'rgba(46,213,115,0.08)' : 'rgba(245,158,11,0.1)',
+                    color: order.paymentStatus === 'paid' ? '#2ed573' : '#f59e0b',
+                    padding: '1px 5px', borderRadius: '4px', fontSize: '0.72rem', fontWeight: '700'
+                  }}>
+                    {order.paymentStatus === 'paid' ? `${order.paymentMethod} ✓` : `${order.paymentMethod} (Verify)`}
                   </span>
                 )}
                 <span style={{ color: 'var(--text-muted)', fontSize: '0.82rem', fontWeight: '500' }}>{time}</span>

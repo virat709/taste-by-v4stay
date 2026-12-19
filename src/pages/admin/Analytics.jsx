@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AdminLayout } from './Dashboard';
 import { useAuth } from '../../context/AuthContext';
 import { db } from '../../lib/firebase';
-import { collection, onSnapshot, query, orderBy, doc } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, doc, where, Timestamp } from 'firebase/firestore';
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Crown, Lock } from 'lucide-react';
 import { getEffectivePlan } from '../../lib/subscription';
@@ -23,14 +23,27 @@ export default function Analytics() {
   const [timeframe, setTimeframe] = useState('week'); // week, month, year
   const [planChecked, setPlanChecked] = useState(false);
 
+  const startDate = useMemo(() => {
+    const d = new Date();
+    if (timeframe === 'week') d.setDate(d.getDate() - 7);
+    else if (timeframe === 'month') d.setMonth(d.getMonth() - 1);
+    else d.setFullYear(d.getFullYear() - 1);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, [timeframe]);
+
   useEffect(() => {
     if (!user) return;
-    const q = query(collection(db, 'restaurants', user.uid, 'orders'), orderBy('createdAt', 'asc'));
+    const q = query(
+      collection(db, 'restaurants', user.uid, 'orders'),
+      where('createdAt', '>=', Timestamp.fromDate(startDate)),
+      orderBy('createdAt', 'asc')
+    );
     return onSnapshot(q,
       snap => setOrders(snap.docs.map(d => ({ id: d.id, ...d.data(), date: d.data().createdAt?.toDate?.() || new Date() }))),
       err => console.error('Analytics orders snapshot error:', err)
     );
-  }, [user]);
+  }, [user, startDate]);
 
   useEffect(() => {
     if (!user) return;
@@ -45,19 +58,6 @@ export default function Analytics() {
   const currency = restaurant?.currency || '₹';
 
   const { chartData, topItems, totalRev, totalOrd } = useMemo(() => {
-    const now = new Date();
-    let startDate;
-    if (timeframe === 'week') {
-      startDate = new Date(now);
-      startDate.setDate(startDate.getDate() - 7);
-    } else if (timeframe === 'month') {
-      startDate = new Date(now);
-      startDate.setMonth(startDate.getMonth() - 1);
-    } else {
-      startDate = new Date(now);
-      startDate.setFullYear(startDate.getFullYear() - 1);
-    }
-
     const filtered = orders.filter(o => o.date >= startDate && o.status !== 'cancelled');
     
     // Grouping
@@ -65,10 +65,10 @@ export default function Analytics() {
     const itemsMap = {};
 
     filtered.forEach(o => {
-      // Group by day for week/month, month for year
+      // Group by day for week/month, month+year for year (prevents Dec 2025 & Dec 2026 colliding)
       let key;
       if (timeframe === 'year') {
-        key = o.date.toLocaleString('default', { month: 'short' });
+        key = o.date.toLocaleString('default', { month: 'short', year: '2-digit' });
       } else {
         key = o.date.toLocaleDateString('default', { month: 'short', day: 'numeric' });
       }
@@ -91,7 +91,7 @@ export default function Analytics() {
       totalRev: filtered.reduce((s, o) => s + (o.status === 'cancelled' ? 0 : toNum(o.total)), 0),
       totalOrd: filtered.length
     };
-  }, [orders, timeframe]);
+  }, [orders, timeframe, startDate]);
 
   if (planChecked && restaurant && getEffectivePlan(restaurant) === 'free') {
     return (

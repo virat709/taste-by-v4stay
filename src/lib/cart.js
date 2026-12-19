@@ -50,7 +50,8 @@ export function getSubtotal(cart) {
 // ─── Totals with restaurant tax ──────────────────────────────────────────────
 export function computeTotals(cart, taxRate = 0) {
   const subtotal = getSubtotal(cart);
-  const safeRate = Number(taxRate) || 0;
+  const rawRate = Number(taxRate);
+  const safeRate = Number.isFinite(rawRate) ? Math.min(100, Math.max(0, rawRate)) : 0;
   const taxAmount = subtotal * (safeRate / 100);
   return { subtotal, taxAmount, total: subtotal + taxAmount };
 }

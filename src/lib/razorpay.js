@@ -1,3 +1,5 @@
+import { currencyToIsoCode } from './utils';
+
 // Utility helper to dynamically load Razorpay checkout script and open payment gateway
 
 export const loadRazorpayScript = () => {
@@ -24,7 +26,9 @@ export const loadRazorpayScript = () => {
   });
 };
 
-export const DEFAULT_RAZORPAY_KEY = import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_live_TFicYTXOl4wTZ1';
+export const PLATFORM_RAZORPAY_KEY = (import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_live_TFicYTXOl4wTZ1').trim();
+// Backwards-compatible alias — only for QResto SaaS subscription checkout, NEVER guest orders.
+export const DEFAULT_RAZORPAY_KEY = PLATFORM_RAZORPAY_KEY;
 
 /**
  * Open Razorpay Checkout Modal
@@ -41,7 +45,7 @@ export const DEFAULT_RAZORPAY_KEY = import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp
 export const initializeRazorpayPayment = async ({
   amount,
   currency = 'INR',
-  name = 'DinePulse',
+  name = 'QResto',
   description = 'Restaurant Subscription Payment',
   image = '/logo.png',
   key,
@@ -57,16 +61,15 @@ export const initializeRazorpayPayment = async ({
     return;
   }
 
-  const razorpayKey = (key || DEFAULT_RAZORPAY_KEY || '').trim();
+  const razorpayKey = (key || '').trim();
   if (!razorpayKey) {
     const err = new Error('Razorpay Merchant Key is missing.');
-    alert(err.message);
     if (onFailure) onFailure(err);
     return;
   }
 
-  // Sanitize Currency
-  const sanitizedCurrency = (currency === '₹' || !currency) ? 'INR' : currency.toUpperCase();
+  // Sanitize Currency to a valid 3-letter ISO-4217 code (₹ → INR, $ → USD, € → EUR, etc.)
+  const sanitizedCurrency = currencyToIsoCode(currency);
   const numAmount = Number(amount) || 0;
 
   if (numAmount <= 0) {
@@ -94,7 +97,7 @@ export const initializeRazorpayPayment = async ({
       contact: (prefill.contact || '').trim()
     },
     theme: {
-      color: '#f59e0b' // Champagne Gold matching DinePulse theme
+      color: '#f59e0b' // Champagne Gold matching QResto theme
     },
     handler: function (response) {
       if (onSuccess) onSuccess(response);

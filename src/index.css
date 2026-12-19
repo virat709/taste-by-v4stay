@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Noto+Sans:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 /* ─── Ultra-Luxury Fine Dining Tokens (Inspired by High-End Dining Ambiance) ─── */
 :root {
@@ -66,7 +66,7 @@
 html { scroll-behavior: smooth; }
 
 body {
-  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Noto Sans', system-ui, -apple-system, sans-serif;
   background: var(--bg-color);
   color: var(--text-main);
   -webkit-font-smoothing: antialiased;

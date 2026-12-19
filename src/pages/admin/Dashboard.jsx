@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { LayoutDashboard, UtensilsCrossed, Grid2x2, LogOut, Bell, BarChart3, Settings, ExternalLink, MessageSquare, Users, Hotel } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { doc, onSnapshot, collection, query, orderBy, updateDoc, setDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { doc, onSnapshot, collection, query, orderBy, updateDoc, setDoc, serverTimestamp, Timestamp, limit } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { printReceipt, printKitchenTicket } from '../../components/ReceiptTemplate';
 import { getEffectivePlan, getTrialDaysRemaining } from '../../lib/subscription';
@@ -38,8 +38,8 @@ export function AdminLayout({ children, restaurantName }) {
     <div style={{ padding: inDrawer ? '0' : '24px 12px', display: 'flex', flexDirection: 'column', height: '100%' }}>
       <div style={{ padding: inDrawer ? '24px 12px 16px' : '8px 12px', marginBottom: inDrawer ? '0' : '32px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: '800', fontSize: '1.6rem', letterSpacing: '-0.5px' }}>
-          <img src="/logo.png" alt="DinePulse" style={{ height: '32px', width: 'auto', borderRadius: '8px' }} />
-          <span>DinePulse</span>
+          <img src="/logo.png" alt="QResto" style={{ height: '32px', width: 'auto', borderRadius: '8px' }} />
+          <span>QResto</span>
         </div>
         {restaurantName && <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px', fontWeight: '500' }}>{restaurantName}</div>}
       </div>
@@ -92,8 +92,8 @@ export function AdminLayout({ children, restaurantName }) {
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '800', fontSize: '1.2rem' }}>
-          <img src="/logo.png" alt="DinePulse" style={{ height: '24px', width: 'auto', borderRadius: '6px' }} />
-          <span>DinePulse</span>
+          <img src="/logo.png" alt="QResto" style={{ height: '24px', width: 'auto', borderRadius: '6px' }} />
+          <span>QResto</span>
         </div>
         <div style={{ width: '36px' }} />
       </div>
@@ -161,7 +161,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!user) return;
-    const q = query(collection(db, 'restaurants', user.uid, 'orders'), orderBy('createdAt', 'desc'));
+    const q = query(collection(db, 'restaurants', user.uid, 'orders'), orderBy('createdAt', 'desc'), limit(100));
     return onSnapshot(
       q,
       snap => setOrders(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
@@ -192,11 +192,19 @@ export default function Dashboard() {
   }, [pendingOrders.length]);
 
   const updateStatus = async (orderId, status) => {
-    await updateDoc(doc(db, 'restaurants', user.uid, 'orders', orderId), { status });
+    try {
+      await updateDoc(doc(db, 'restaurants', user.uid, 'orders', orderId), { status });
+    } catch (err) {
+      console.error('Update status failed:', err);
+    }
   };
 
   const markSentToKitchen = async (orderId) => {
-    await updateDoc(doc(db, 'restaurants', user.uid, 'orders', orderId), { sentToKitchen: true });
+    try {
+      await updateDoc(doc(db, 'restaurants', user.uid, 'orders', orderId), { sentToKitchen: true });
+    } catch (err) {
+      console.error('Mark sent to kitchen failed:', err);
+    }
   };
 
   const hour = new Date().getHours();
@@ -278,7 +286,7 @@ export default function Dashboard() {
               <p>Orders placed by guests will appear here in real time.</p>
             </div>
           ) : (
-            orders.slice(0, 20).map(order => (
+            orders.map(order => (
               <OrderRow key={order.id} order={order} restaurant={restaurant} currency={currency} onUpdateStatus={updateStatus} onMarkSentToKitchen={markSentToKitchen} />
             ))
           )}
@@ -322,8 +330,8 @@ function OrderRow({ order, restaurant, currency, onUpdateStatus, onMarkSentToKit
   const kitchenBtnText = isSent ? 'Sent' : 'Kitchen';
 
   const handleKitchenPrint = () => {
-    printKitchenTicket(order);
-    if (onMarkSentToKitchen) {
+    const opened = printKitchenTicket(order);
+    if (opened && onMarkSentToKitchen) {
       onMarkSentToKitchen(order.id);
     }
   };
@@ -352,7 +360,7 @@ function OrderRow({ order, restaurant, currency, onUpdateStatus, onMarkSentToKit
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: '0.94rem', fontWeight: '500', color: 'var(--text-main)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
             {order.items?.map((item, idx) => (
-              <span key={item.id || item.name}>
+              <span key={`${item.id || item.name}-${idx}`}>
                 {idx > 0 && ', '}
                 <span style={{ fontWeight: '700' }}>{item.qty}x</span> {item.name}
                 {item.modifiers?.length > 0 && ` (${item.modifiers.map(m => m.optionName).join(', ')})`}

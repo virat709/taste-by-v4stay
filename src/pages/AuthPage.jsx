@@ -22,17 +22,19 @@ export default function AuthPage() {
     setLoading(true);
     try {
       if (mode === 'signup') {
-        const { user } = await signup(email, password);
         const trialEnd = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
-        await setDoc(doc(db, 'restaurants', user.uid), {
-          ownerId: user.uid,
-          name: restaurantName || 'My Restaurant',
-          email: user.email,
-          currency: '₹',
-          plan: 'trial',
-          trialStartedAt: serverTimestamp(),
-          trialEndsAt: Timestamp.fromDate(trialEnd),
-          createdAt: serverTimestamp(),
+        await signup(email, password, async (createdUser) => {
+          await setDoc(doc(db, 'restaurants', createdUser.uid), {
+            ownerId: createdUser.uid,
+            name: restaurantName.trim() || 'My Restaurant',
+            email: createdUser.email,
+            currency: '₹',
+            taxRate: 0,
+            plan: 'trial',
+            trialStartedAt: serverTimestamp(),
+            trialEndsAt: Timestamp.fromDate(trialEnd),
+            createdAt: serverTimestamp(),
+          });
         });
       } else {
         await login(email, password);
@@ -87,8 +89,8 @@ export default function AuthPage() {
         {/* Logo */}
         <div style={{ textAlign: 'center', marginBottom: '32px' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px', fontSize: '2rem', fontWeight: '800', color: 'white' }}>
-            <img src="/logo.png" alt="DinePulse" style={{ height: '40px', width: 'auto', borderRadius: '10px' }} />
-            <span>DinePulse</span>
+            <img src="/logo.png" alt="QResto" style={{ height: '40px', width: 'auto', borderRadius: '10px' }} />
+            <span>QResto</span>
           </div>
           <p style={{ color: 'rgba(255,255,255,0.5)', marginTop: '8px', fontSize: '0.95rem' }}>
             {mode === 'login' ? 'Welcome back! Sign in to your dashboard.' : 'Create your restaurant account.'}
@@ -143,27 +145,25 @@ export default function AuthPage() {
               </button>
 
               {mode === 'login' && (
-                <>
-                  <div style={{ display: 'flex', justifyContent: 'center', marginTop: '4px' }}>
-                    <button type="button" onClick={handleForgotPassword} disabled={resetting}
-                      style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: '500', fontFamily: 'inherit', padding: '8px', textDecoration: 'underline', textUnderlineOffset: '2px' }}>
-                      {resetting ? 'Sending...' : 'Forgot password?'}
-                    </button>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '8px' }}>
-                    <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.1)' }} />
-                    <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: '0.8rem', fontWeight: '500' }}>OR</span>
-                    <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.1)' }} />
-                  </div>
-
-                  <button type="button" onClick={handleGoogleSignIn} disabled={loading}
-                    style={{ width: '100%', padding: '14px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '50px', color: 'white', fontWeight: '600', fontSize: '0.95rem', cursor: loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', fontFamily: 'inherit', transition: 'all 0.2s' }}>
-                    <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
-                    Sign in with Google
+                <div style={{ display: 'flex', justifyContent: 'center', marginTop: '4px' }}>
+                  <button type="button" onClick={handleForgotPassword} disabled={resetting}
+                    style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: '500', fontFamily: 'inherit', padding: '8px', textDecoration: 'underline', textUnderlineOffset: '2px' }}>
+                    {resetting ? 'Sending...' : 'Forgot password?'}
                   </button>
-                </>
+                </div>
               )}
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '8px' }}>
+                <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.1)' }} />
+                <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: '0.8rem', fontWeight: '500' }}>OR</span>
+                <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.1)' }} />
+              </div>
+
+              <button type="button" onClick={handleGoogleSignIn} disabled={loading}
+                style={{ width: '100%', padding: '14px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '50px', color: 'white', fontWeight: '600', fontSize: '0.95rem', cursor: loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', fontFamily: 'inherit', transition: 'all 0.2s' }}>
+                <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
+                {mode === 'login' ? 'Sign in with Google' : 'Continue with Google'}
+              </button>
             </>
           )}
         </form>
@@ -174,6 +174,7 @@ export default function AuthPage() {
             onClick={() => {
               setMode(mode === 'login' ? 'signup' : 'login');
               setError('');
+              setResetSent(false);
             }}
             style={{ background: 'none', border: 'none', color: '#ff4757', cursor: 'pointer', fontSize: '0.9rem', fontWeight: '600', fontFamily: 'inherit', textDecoration: 'underline' }}
           >

@@ -1,19 +1,54 @@
-export const printKitchenTicket = (order) => {
-  const printWindow = window.open('', '_blank', 'width=380,height=500');
-  if (!printWindow || printWindow.closed) return;
+import { escapeHtml, normalizeImageUrl } from '../lib/utils';
 
-  const orderId = (order.id || '').slice(-6).toUpperCase();
-  const time = order.createdAt?.toDate?.()?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+export const printKitchenTicket = (order) => {
+  if (!order) return false;
+  const printWindow = window.open('', '_blank', 'width=380,height=500');
+  if (!printWindow || printWindow.closed) return false;
+
+  const orderId = escapeHtml((order.id || '').slice(-6).toUpperCase());
+  const time = escapeHtml(
+    order.createdAt?.toDate?.()?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) ||
+    new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  );
+  const targetLabel = order.source === 'hotel'
+    ? `Room ${escapeHtml(order.roomNumber || '—')}`
+    : `Table ${escapeHtml(order.tableNumber || '—')}`;
+
+  const itemsHtml = (order.items || []).map(item => {
+    const qty = Number(item.qty) || 0;
+    const mods = item.modifiers?.length > 0
+      ? `<div class="modifiers">&rarr; ${escapeHtml(item.modifiers.map(m => m.optionName).join(', '))}</div>`
+      : '';
+    return `
+      <div class="item">
+        <div class="qty">${qty}&times;</div>
+        <div>
+          <div class="item-name">${escapeHtml(item.name)}</div>
+          ${mods}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const instructionsHtml = order.instructions
+    ? `
+      <div class="instructions">
+        <div class="label">Special Instructions</div>
+        ${escapeHtml(order.instructions)}
+      </div>
+    `
+    : '';
 
   const html = `
     <!DOCTYPE html>
-    <html>
+    <html lang="en">
       <head>
+        <meta charset="UTF-8" />
         <title>Kitchen Ticket - ${orderId}</title>
         <style>
           * { margin: 0; padding: 0; box-sizing: border-box; }
           body {
-            font-family: 'Courier New', Courier, monospace;
+            font-family: 'Noto Sans', 'Segoe UI', Arial, sans-serif;
             font-size: 16px;
             padding: 16px;
             color: #000;
@@ -33,9 +68,9 @@ export const printKitchenTicket = (order) => {
             color: #555;
           }
           .table-num {
-            font-size: 42px;
+            font-size: 40px;
             font-weight: 900;
-            line-height: 1;
+            line-height: 1.1;
             margin: 4px 0;
           }
           .meta {
@@ -43,9 +78,7 @@ export const printKitchenTicket = (order) => {
             color: #444;
             margin-top: 2px;
           }
-          .items {
-            margin: 12px 0;
-          }
+          .items { margin: 12px 0; }
           .item {
             display: flex;
             gap: 10px;
@@ -57,7 +90,7 @@ export const printKitchenTicket = (order) => {
           .qty {
             font-size: 22px;
             font-weight: 900;
-            min-width: 36px;
+            min-width: 38px;
             color: #000;
           }
           .item-name {
@@ -77,6 +110,7 @@ export const printKitchenTicket = (order) => {
             border-radius: 4px;
             font-size: 14px;
             font-weight: 600;
+            white-space: pre-wrap;
           }
           .instructions .label {
             font-size: 12px;
@@ -97,31 +131,13 @@ export const printKitchenTicket = (order) => {
       </head>
       <body>
         <div class="header">
-          <div class="kitchen-label">🍳 Kitchen Ticket</div>
-          <div class="table-num">${order.source === 'hotel' ? `Room ${order.roomNumber}` : `Table ${order.tableNumber}`}</div>
+          <div class="kitchen-label">Kitchen Ticket</div>
+          <div class="table-num">${targetLabel}</div>
           <div class="meta">Order #${orderId} &nbsp;|&nbsp; ${time}</div>
         </div>
-
-        <div class="items">
-          ${(order.items || []).map(item => `
-            <div class="item">
-              <div class="qty">${item.qty}×</div>
-              <div>
-                <div class="item-name">${item.name}</div>
-                ${item.modifiers?.length > 0 ? `<div class="modifiers">→ ${item.modifiers.map(m => m.optionName).join(', ')}</div>` : ''}
-              </div>
-            </div>
-          `).join('')}
-        </div>
-
-        ${order.instructions ? `
-        <div class="instructions">
-          <div class="label">📝 Special Instructions</div>
-          ${order.instructions}
-        </div>
-        ` : ''}
-
-        <div class="footer">Printed at ${new Date().toLocaleTimeString()}</div>
+        <div class="items">${itemsHtml}</div>
+        ${instructionsHtml}
+        <div class="footer">Printed at ${escapeHtml(new Date().toLocaleTimeString())}</div>
       </body>
     </html>
   `;
@@ -132,7 +148,7 @@ export const printKitchenTicket = (order) => {
     printWindow.focus();
   } catch (e) {
     console.error('Kitchen print failed:', e);
-    return;
+    return false;
   }
 
   setTimeout(() => {
@@ -141,106 +157,93 @@ export const printKitchenTicket = (order) => {
       printWindow.close();
     } catch { /* window already closed */ }
   }, 400);
+
+  return true;
 };
 
 export const printReceipt = (order, restaurant) => {
-  const currency = restaurant?.currency || '₹';
-  const taxRate = restaurant?.taxRate || 0;
+  if (!order) return false;
+  const safeRestaurant = restaurant || {};
+  const currency = escapeHtml(safeRestaurant.currency || '₹');
+  const taxRate = Number(safeRestaurant.taxRate) || 0;
   const taxAmount = Number(order.taxAmount) || 0;
-  const subtotal = (order.subtotal != null ? Number(order.subtotal) : Number(order.total) - taxAmount) || 0; // Fallback for older orders
   const total = Number(order.total) || 0;
-  const time = order.createdAt?.toDate?.()?.toLocaleString() || new Date().toLocaleString();
+  const subtotal = order.subtotal != null ? (Number(order.subtotal) || 0) : Math.max(0, total - taxAmount);
+  const time = escapeHtml(order.createdAt?.toDate?.()?.toLocaleString() || new Date().toLocaleString());
+  const logoUrl = normalizeImageUrl(safeRestaurant.logo);
 
   const printWindow = window.open('', '_blank', 'width=400,height=600');
-  if (!printWindow || printWindow.closed) return;
+  if (!printWindow || printWindow.closed) return false;
 
-  const orderId = (order.id || '').slice(-6).toUpperCase();
+  const orderId = escapeHtml((order.id || '').slice(-6).toUpperCase());
+  const targetLabel = order.source === 'hotel'
+    ? `Room: ${escapeHtml(order.roomNumber || '—')}`
+    : `Table: ${escapeHtml(order.tableNumber || '—')}`;
+
+  const itemsHtml = (order.items || []).map(item => {
+    const qty = Number(item.qty) || 0;
+    const price = Number(item.price) || 0;
+    const mods = item.modifiers?.length > 0
+      ? ` (${escapeHtml(item.modifiers.map(m => m.optionName).join(', '))})`
+      : '';
+    return `
+      <tr>
+        <td>${qty}&times;</td>
+        <td>${escapeHtml(item.name)}${mods}</td>
+        <td class="right">${currency}${(price * qty).toFixed(2)}</td>
+      </tr>
+    `;
+  }).join('');
+
   const html = `
     <!DOCTYPE html>
-    <html>
+    <html lang="en">
       <head>
+        <meta charset="UTF-8" />
         <title>Receipt - ${orderId}</title>
         <style>
           body {
-            font-family: 'Courier New', Courier, monospace;
+            font-family: 'Noto Sans', 'Segoe UI', Arial, sans-serif;
             font-size: 14px;
             margin: 0;
             padding: 20px;
             color: #000;
+            background: #fff;
           }
-          .header {
-            text-align: center;
-            margin-bottom: 20px;
-          }
-          .header img {
-            max-width: 100px;
-            max-height: 100px;
-            margin-bottom: 10px;
-          }
-          .header h1 {
-            font-size: 18px;
-            margin: 0 0 5px 0;
-          }
-          .header p {
-            margin: 0;
-            font-size: 12px;
-          }
-          .divider {
-            border-top: 1px dashed #000;
-            margin: 15px 0;
-          }
-          .details {
-            margin-bottom: 15px;
-            font-size: 12px;
-          }
-          table {
-            width: 100%;
-            border-collapse: collapse;
-          }
-          th, td {
-            text-align: left;
-            padding: 5px 0;
-          }
-          th {
-            border-bottom: 1px dashed #000;
-          }
-          td.right, th.right {
-            text-align: right;
-          }
-          .totals {
-            margin-top: 15px;
-          }
-          .totals div {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 5px;
-          }
+          .header { text-align: center; margin-bottom: 20px; }
+          .header img { max-width: 100px; max-height: 100px; margin-bottom: 10px; object-fit: contain; }
+          .header h1 { font-size: 18px; margin: 0 0 5px 0; }
+          .header p { margin: 2px 0; font-size: 12px; }
+          .divider { border-top: 1px dashed #000; margin: 15px 0; }
+          .details { margin-bottom: 15px; font-size: 12px; line-height: 1.5; }
+          table { width: 100%; border-collapse: collapse; }
+          th, td { text-align: left; padding: 5px 0; }
+          th { border-bottom: 1px dashed #000; }
+          td.right, th.right { text-align: right; }
+          .totals { margin-top: 15px; }
+          .totals div { display: flex; justify-content: space-between; margin-bottom: 5px; }
           .totals .grand-total {
             font-weight: bold;
             font-size: 16px;
             border-top: 1px dashed #000;
-            padding-top: 5px;
-            margin-top: 5px;
+            padding-top: 6px;
+            margin-top: 6px;
           }
-          .footer {
-            text-align: center;
-            margin-top: 30px;
-            font-size: 12px;
-          }
+          .footer { text-align: center; margin-top: 30px; font-size: 12px; color: #555; }
         </style>
       </head>
       <body>
         <div class="header">
-          ${restaurant.logo ? `<img src="${restaurant.logo}" alt="Logo" />` : ''}
-          <h1>${restaurant.name || 'Restaurant'}</h1>
-          ${restaurant.phone ? `<p>Phone: ${restaurant.phone}</p>` : ''}
-          <p>${order.source === 'hotel' ? `Room: ${order.roomNumber}` : `Table: ${order.tableNumber}`}</p>
+          ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="Logo" />` : ''}
+          <h1>${escapeHtml(safeRestaurant.name || 'Restaurant')}</h1>
+          ${safeRestaurant.phone ? `<p>Phone: ${escapeHtml(safeRestaurant.phone)}</p>` : ''}
+          <p>${targetLabel}</p>
         </div>
-        
+
         <div class="details">
           <div>Order ID: ${orderId}</div>
           <div>Date: ${time}</div>
-          <div>Payment: ${order.paymentMethod || 'Cash/Card'}</div>
+          <div>Payment: ${escapeHtml(order.paymentMethod || 'Cash/Card')}</div>
         </div>
 
         <table>
@@ -251,15 +254,7 @@ export const printReceipt = (order, restaurant) => {
               <th class="right">Amount</th>
             </tr>
           </thead>
-          <tbody>
-            ${(order.items || []).map(item => `
-              <tr>
-                <td>${item.qty}x</td>
-                <td>${item.name}${item.modifiers?.length > 0 ? ' (' + item.modifiers.map(m => m.optionName).join(', ') + ')' : ''}</td>
-                <td class="right">${currency}${(Number(item.price || 0) * Number(item.qty || 0)).toFixed(2)}</td>
-              </tr>
-            `).join('')}
-          </tbody>
+          <tbody>${itemsHtml}</tbody>
         </table>
 
         <div class="divider"></div>
@@ -269,9 +264,9 @@ export const printReceipt = (order, restaurant) => {
             <span>Subtotal</span>
             <span>${currency}${subtotal.toFixed(2)}</span>
           </div>
-          ${taxRate > 0 ? `
+          ${taxAmount > 0 || taxRate > 0 ? `
           <div>
-            <span>Tax (${taxRate}%)</span>
+            <span>Tax${taxRate > 0 ? ` (${taxRate}%)` : ''}</span>
             <span>${currency}${taxAmount.toFixed(2)}</span>
           </div>
           ` : ''}
@@ -282,8 +277,8 @@ export const printReceipt = (order, restaurant) => {
         </div>
 
         ${order.instructions ? `
-        <div style="margin-top: 10px; padding: 8px; background: #fff5f5; border-radius: 4px; font-size: 12px;">
-          <strong>📝 Instructions:</strong> ${order.instructions}
+        <div style="margin-top: 10px; padding: 8px; background: #fff5f5; border: 1px solid #fecaca; border-radius: 4px; font-size: 12px; white-space: pre-wrap;">
+          <strong>Instructions:</strong> ${escapeHtml(order.instructions)}
         </div>
         ` : ''}
 
@@ -291,7 +286,7 @@ export const printReceipt = (order, restaurant) => {
 
         <div class="footer">
           <p>Thank you for dining with us!</p>
-          <p>Powered by DinePulse</p>
+          <p>Powered by QResto</p>
         </div>
       </body>
     </html>
@@ -303,7 +298,7 @@ export const printReceipt = (order, restaurant) => {
     printWindow.focus();
   } catch (e) {
     console.error('Print failed:', e);
-    return;
+    return false;
   }
 
   setTimeout(() => {
@@ -312,4 +307,6 @@ export const printReceipt = (order, restaurant) => {
       printWindow.close();
     } catch { /* window already closed */ }
   }, 500);
+
+  return true;
 };

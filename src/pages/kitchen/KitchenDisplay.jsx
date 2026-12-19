@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import { doc, collection, onSnapshot, query, orderBy, updateDoc } from 'firebase/firestore';
+import { doc, collection, onSnapshot, query, orderBy, updateDoc, limit } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { ChefHat, Bell } from 'lucide-react';
 
@@ -13,11 +13,11 @@ export default function KitchenDisplay() {
 
   useEffect(() => {
     if (!restaurantId) return;
-    const q = query(collection(db, 'restaurants', restaurantId, 'orders'), orderBy('createdAt', 'desc'));
+    const q = query(collection(db, 'restaurants', restaurantId, 'orders'), orderBy('createdAt', 'desc'), limit(100));
     const unsub = onSnapshot(q, snap => {
       const allOrders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       setOrders(allOrders);
-    });
+    }, err => console.error('Kitchen orders snapshot error:', err));
     return unsub;
   }, [restaurantId]);
 
@@ -40,7 +40,11 @@ export default function KitchenDisplay() {
   }, [activeOrders.length]);
 
   const updateStatus = async (orderId, status) => {
-    await updateDoc(doc(db, 'restaurants', restaurantId, 'orders', orderId), { status });
+    try {
+      await updateDoc(doc(db, 'restaurants', restaurantId, 'orders', orderId), { status });
+    } catch (err) {
+      console.error('Kitchen update status failed:', err);
+    }
   };
 
   if (!restaurantId) return null;

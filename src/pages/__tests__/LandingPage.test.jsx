@@ -14,7 +14,7 @@ describe('LandingPage Component', () => {
       </HelmetProvider>
     );
 
-    expect(screen.getAllByText('DinePulse')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('QResto')[0]).toBeInTheDocument();
     expect(screen.getByText(/Restaurant Automation &+ QR Menus/i)).toBeInTheDocument();
     expect(screen.getByText(/Calculate Your Revenue Growth/i)).toBeInTheDocument();
     expect(screen.getByText(/Frequently Asked Questions/i)).toBeInTheDocument();

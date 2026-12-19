@@ -8,7 +8,7 @@ export default function RestaurantSoftwarePage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "DinePulse - Restaurant Software",
+    "name": "QResto - Restaurant Software",
     "applicationCategory": "BusinessApplication",
     "operatingSystem": "Web, iOS, Android",
     "description": "All-in-one restaurant software and food management platform for cafes, fine dining, cloud kitchens, and hotels.",
@@ -22,12 +22,12 @@ export default function RestaurantSoftwarePage() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-color)' }}>
       <Helmet>
-        <title>#1 Restaurant Software & Management System | DinePulse</title>
-        <meta name="description" content="Discover DinePulse, the ultimate restaurant software for table ordering, digital menus, kitchen displays, and sales analytics. Start your 14-day free trial!" />
+        <title>#1 Restaurant Software & Management System | QResto</title>
+        <meta name="description" content="Discover QResto, the ultimate restaurant software for table ordering, digital menus, kitchen displays, and sales analytics. Start your 14-day free trial!" />
         <meta name="keywords" content="restaurant software, restaurant management software, best restaurant software, food software, restaurant automation, QR menu software" />
         <link rel="canonical" href="https://taste.v4stay.com/restaurant-software" />
 
-        <meta property="og:title" content="#1 Restaurant Software & Management System | DinePulse" />
+        <meta property="og:title" content="#1 Restaurant Software & Management System | QResto" />
         <meta property="og:description" content="Streamline operations with top-rated restaurant software. QR menus, live kitchen displays, and real-time sales reporting." />
         <meta property="og:url" content="https://taste.v4stay.com/restaurant-software" />
         <meta property="og:image" content="https://taste.v4stay.com/logo.png" />
@@ -40,8 +40,8 @@ export default function RestaurantSoftwarePage() {
       {/* Header */}
       <header style={{ padding: '14px 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, zIndex: 100, background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: '800', fontSize: '1.25rem', letterSpacing: '-0.5px', cursor: 'pointer' }} onClick={() => navigate('/')}>
-          <img src="/logo.png" alt="DinePulse Restaurant Software Logo" style={{ height: '26px', width: 'auto', borderRadius: '6px' }} />
-          <span>DinePulse</span>
+          <img src="/logo.png" alt="QResto Restaurant Software Logo" style={{ height: '26px', width: 'auto', borderRadius: '6px' }} />
+          <span>QResto</span>
         </div>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }} className="lp-header-actions">
           <button onClick={() => navigate('/auth')} className="btn-secondary lp-signin" style={{ padding: '8px 18px', fontSize: '0.88rem' }}>Sign In</button>
@@ -58,7 +58,7 @@ export default function RestaurantSoftwarePage() {
           The #1 All-in-One <span className="text-gradient-gold">Restaurant Software</span> Platform
         </h1>
         <p style={{ fontSize: '1.1rem', color: 'var(--text-muted)', marginBottom: '32px', lineHeight: '1.65', maxWidth: '680px', margin: '0 auto 32px' }}>
-          DinePulse is modern <strong>restaurant management software</strong> built to replace clunky legacy systems. Simplify digital menus, QR ordering, kitchen display workflows, and real-time revenue tracking — all in one browser-based solution.
+          QResto is modern <strong>restaurant management software</strong> built to replace clunky legacy systems. Simplify digital menus, QR ordering, kitchen display workflows, and real-time revenue tracking — all in one browser-based solution.
         </p>
         <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
           <button className="btn-primary" style={{ padding: '14px 32px', fontSize: '0.98rem' }} onClick={() => navigate('/auth')}>
@@ -69,7 +69,7 @@ export default function RestaurantSoftwarePage() {
 
       {/* Feature Breakdown */}
       <section className="section-pad" style={{ padding: '50px 40px', maxWidth: '1050px', margin: '0 auto' }}>
-        <h2 style={{ textAlign: 'center', fontSize: '2rem', fontWeight: '800', marginBottom: '40px' }}>Why DinePulse is the Best Restaurant Software in 2026</h2>
+        <h2 style={{ textAlign: 'center', fontSize: '2rem', fontWeight: '800', marginBottom: '40px' }}>Why QResto is the Best Restaurant Software in 2026</h2>
         
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
           <div style={{ background: 'var(--surface)', padding: '26px', borderRadius: '18px', border: '1px solid var(--border)' }}>

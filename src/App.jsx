@@ -82,6 +82,7 @@ function AppRoutes() {
       <Route path="/staff/:restaurantId" element={<StaffLogin />} />
       <Route path="/staff/dashboard" element={<StaffDashboard />} />
       <Route path="/kitchen/:restaurantId" element={<KitchenDisplay />} />
+      <Route path="/menu/:restaurantId/t/:tableToken" element={<MenuView />} />
       <Route path="/menu/:restaurantId/:tableNumber" element={<MenuView />} />
       <Route path="/restaurant-software" element={<RestaurantSoftwarePage />} />
       <Route path="/food-software" element={<FoodSoftwarePage />} />

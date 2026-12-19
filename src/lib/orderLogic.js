@@ -2,7 +2,9 @@
 // Extracted verbatim from StaffDashboard so the claim & status logic is
 // unit-testable. No state, no Firestore calls.
 
-const todayKey = () => new Date().toISOString().slice(0, 10);
+import { getLocalDateKey } from './utils';
+
+const todayKey = (date = new Date()) => getLocalDateKey(date);
 
 export function formatDuration(totalSeconds) {
   const s = Math.max(0, Math.floor(totalSeconds || 0));
@@ -43,9 +45,10 @@ export function unclaimedCount(orders) {
 }
 
 export function countPickedToday(orders, staffId, dateKey = todayKey()) {
-  return orders.filter(o =>
-    o.pickedBy?.id === staffId && o.pickedAt?.toDate?.()?.toISOString().slice(0, 10) === dateKey
-  ).length;
+  return orders.filter(o => {
+    const picked = o.pickedAt?.toDate?.();
+    return o.pickedBy?.id === staffId && picked && todayKey(picked) === dateKey;
+  }).length;
 }
 
 // ─── Staff feed filter: today's orders only, hotel orders excluded ──────────

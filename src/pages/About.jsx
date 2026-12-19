@@ -8,8 +8,8 @@ export default function About() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-color)' }}>
       <Helmet>
-        <title>About Us | DinePulse</title>
-        <meta name="description" content="Learn about DinePulse, our mission to empower restaurants with smart digital automation and QR code ordering." />
+        <title>About Us | QResto</title>
+        <meta name="description" content="Learn about QResto, our mission to empower restaurants with smart digital automation and QR code ordering." />
         <link rel="canonical" href="https://taste.v4stay.com/about" />
       </Helmet>
 
@@ -19,8 +19,8 @@ export default function About() {
           <ArrowLeft size={16} />
         </button>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: '800', fontSize: '1.2rem', letterSpacing: '-0.5px', cursor: 'pointer' }} onClick={() => navigate('/')}>
-          <img src="/logo.png" alt="DinePulse" style={{ height: '26px', width: 'auto', borderRadius: '6px' }} />
-          <span>DinePulse</span>
+          <img src="/logo.png" alt="QResto" style={{ height: '26px', width: 'auto', borderRadius: '6px' }} />
+          <span>QResto</span>
         </div>
       </header>
 
@@ -41,7 +41,7 @@ export default function About() {
               <Store color="var(--primary)" size={18} /> Our Story
             </h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.98rem', lineHeight: '1.65' }}>
-              DinePulse started with a simple observation: dining out should be about the food and the company, not waving down a waiter for a menu or waiting for the check. We built this platform to give restaurant owners the tools they need to serve guests faster, reduce errors, and increase table turnover, all without requiring guests to download yet another app.
+              QResto started with a simple observation: dining out should be about the food and the company, not waving down a waiter for a menu or waiting for the check. We built this platform to give restaurant owners the tools they need to serve guests faster, reduce errors, and increase table turnover, all without requiring guests to download yet another app.
             </p>
           </div>
           <div>
@@ -58,7 +58,7 @@ export default function About() {
         <section style={{ background: 'var(--surface)', padding: '36px', borderRadius: '20px', border: '1px solid var(--border)', textAlign: 'center' }}>
           <Users size={22} color="var(--primary)" style={{ margin: '0 auto 12px' }} />
           <h2 style={{ fontSize: '1.5rem', fontWeight: '800', marginBottom: '12px' }}>Ready to transform your restaurant?</h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '1rem', marginBottom: '20px' }}>Join the growing community of restaurants using DinePulse.</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: '1rem', marginBottom: '20px' }}>Join the growing community of restaurants using QResto.</p>
           <div style={{ display: 'flex', gap: '14px', justifyContent: 'center' }}>
             <button className="btn-primary" onClick={() => navigate('/auth')} style={{ padding: '10px 22px', fontSize: '0.92rem' }}>Get Started Free</button>
             <button className="btn-secondary" onClick={() => navigate('/contact')} style={{ padding: '10px 22px', fontSize: '0.92rem' }}>Contact Us</button>
@@ -75,7 +75,7 @@ export default function About() {
           <span style={{ cursor: 'pointer', color: 'var(--primary)', fontWeight: '600' }} onClick={() => navigate('/privacy')}>Privacy</span>
           <span style={{ cursor: 'pointer', color: 'var(--primary)', fontWeight: '600' }} onClick={() => navigate('/contact')}>Contact</span>
         </div>
-        © 2026 DinePulse — Smart Restaurant Automation
+        © 2026 QResto — Smart Restaurant Automation
       </footer>
     </div>
   );

@@ -1,8 +1,8 @@
 <div align="center">
 
-  <img src="public/logo.png" alt="DinePulse Logo" width="96" style="border-radius: 16px; margin-bottom: 12px;" />
+  <img src="public/logo.png" alt="QResto Logo" width="96" style="border-radius: 16px; margin-bottom: 12px;" />
 
-  # DinePulse (by v4stay)
+  # QResto (by v4stay)
 
   **Next-Generation QR-Code Digital Menu, Contactless Ordering & Restaurant Automation System**
 
@@ -20,7 +20,7 @@
 
 ## 📖 Overview
 
-**DinePulse** (powered by **v4stay**) is an ultra-luxury, enterprise-grade digital menu and restaurant automation platform designed for modern fine-dining establishments, boutique hotels, cafes, cloud kitchens, and resort bars. 
+**QResto** (powered by **v4stay**) is an ultra-luxury, enterprise-grade digital menu and restaurant automation platform designed for modern fine-dining establishments, boutique hotels, cafes, cloud kitchens, and resort bars. 
 
 Guests simply scan a table QR code on their smartphone to view a dynamic, high-definition digital menu, customize items, and place instant orders directly to the kitchen—**no app download required**.
 
@@ -77,7 +77,7 @@ Guests simply scan a table QR code on their smartphone to view a dynamic, high-d
 ```
 taste-by-v4stay/
 ├── public/                     # Static assets, logos, favicons & sitemap
-│   ├── logo.png                # DinePulse Champagne Gold emblem
+│   ├── logo.png                # QResto Champagne Gold emblem
 │   ├── luxury-1.png            # High-res interior dining photography
 │   ├── favicon.svg             # Gold cloche SVG favicon
 │   └── sitemap.xml             # Search engine sitemap
@@ -167,7 +167,7 @@ taste-by-v4stay/
 
 ## 🖨️ 8K QR Standee Poster Generator
 
-DinePulse includes an in-browser HTML5 Canvas rendering engine inside `TableManager.jsx` that automatically generates print-ready 8K table standee posters.
+QResto includes an in-browser HTML5 Canvas rendering engine inside `TableManager.jsx` that automatically generates print-ready 8K table standee posters.
 
 ### Poster Specifications:
 - **Canvas Resolution**: `1600px × 2500px` (8K Retina rendering)

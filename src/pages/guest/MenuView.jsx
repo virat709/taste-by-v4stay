@@ -3,11 +3,12 @@ import { useParams } from 'react-router-dom';
 import { db } from '../../lib/firebase';
 import {
   doc, collection, onSnapshot, addDoc, serverTimestamp,
-  query, orderBy, getDoc
+  query, orderBy, getDoc, getDocs, where, limit
 } from 'firebase/firestore';
 import { X, Plus, Minus, ChefHat, Check, AlertCircle, Star, Crown, CreditCard, Smartphone } from 'lucide-react';
 import { canPlaceOrders } from '../../lib/subscription';
-import { initializeRazorpayPayment, DEFAULT_RAZORPAY_KEY } from '../../lib/razorpay';
+import { initializeRazorpayPayment } from '../../lib/razorpay';
+import { normalizeImageUrl, currencyToIsoCode } from '../../lib/utils';
 import {
   addItem, removeItem, removeItemById,
   getQty as getQtyFor,
@@ -16,9 +17,12 @@ import {
 } from '../../lib/cart';
 
 export default function MenuView() {
-  const { restaurantId, tableNumber } = useParams();
+  const { restaurantId, tableNumber: legacyTableNumber, tableToken } = useParams();
   const [restaurant, setRestaurant] = useState(null);
+  const [resolvedTable, setResolvedTable] = useState(null);
+  const [tokenInvalid, setTokenInvalid] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [categories, setCategories] = useState([]);
   const [cart, setCart] = useState([]);
   const [showCart, setShowCart] = useState(false);
@@ -44,38 +48,92 @@ export default function MenuView() {
 
   // Load restaurant
   useEffect(() => {
-    getDoc(doc(db, 'restaurants', restaurantId)).then(snap => {
-      if (snap.exists()) setRestaurant(snap.data());
-      else setNotFound(true);
-    });
+    if (!restaurantId) return;
+    let active = true;
+    getDoc(doc(db, 'restaurants', restaurantId))
+      .then(snap => {
+        if (!active) return;
+        if (snap.exists()) setRestaurant(snap.data());
+        else setNotFound(true);
+      })
+      .catch(err => {
+        console.error('Load restaurant failed:', err);
+        if (active) setLoadError('Could not load the menu. Please check your internet connection and scan the QR code again.');
+      });
+    return () => { active = false; };
   }, [restaurantId]);
+
+  // Resolve encrypted table token → actual table doc (prevents table-number guessing)
+  useEffect(() => {
+    if (!tableToken || !restaurantId) return;
+    let active = true;
+    const tq = query(
+      collection(db, 'restaurants', restaurantId, 'tables'),
+      where('tableToken', '==', tableToken),
+      limit(1)
+    );
+    getDocs(tq)
+      .then(snap => {
+        if (!active) return;
+        if (snap.empty) {
+          setTokenInvalid(true);
+          setResolvedTable(null);
+        } else {
+          const d = snap.docs[0];
+          setResolvedTable({ id: d.id, number: d.data().number, token: tableToken });
+          setTokenInvalid(false);
+        }
+      })
+      .catch(err => {
+        console.error('Resolve table token failed:', err);
+        if (active) setTokenInvalid(true);
+      });
+    return () => { active = false; };
+  }, [restaurantId, tableToken]);
+
+  const tableInvalid = Boolean(tableToken && tokenInvalid);
+  const currentResolved = tableToken && resolvedTable?.token === tableToken ? resolvedTable : null;
+  const tableNumber = tableToken ? (currentResolved?.number || '') : (legacyTableNumber || '');
+  const tableId = tableToken ? (currentResolved?.id || null) : null;
 
   // Load categories in real-time, then subscribe to their items
   useEffect(() => {
+    if (!restaurantId) return;
     const q = query(collection(db, 'restaurants', restaurantId, 'categories'), orderBy('createdAt'));
-    const unsubCategories = onSnapshot(q, snap => {
-      const cats = snap.docs.map(d => ({ id: d.id, ...d.data(), items: [] }));
+    const unsubCategories = onSnapshot(
+      q,
+      snap => {
+        const cats = snap.docs.map(d => ({ id: d.id, ...d.data(), items: [] }));
 
-      // Clean up previous item listeners before creating new ones
-      itemUnsubs.current.forEach(unsub => unsub());
-      itemUnsubs.current = [];
+        // Clean up previous item listeners before creating new ones
+        itemUnsubs.current.forEach(unsub => unsub());
+        itemUnsubs.current = [];
 
-      // For each category, subscribe to its items
-      cats.forEach(cat => {
-        const iq = query(collection(db, 'restaurants', restaurantId, 'categories', cat.id, 'items'), orderBy('createdAt'));
-        const unsubItem = onSnapshot(iq, iSnap => {
-          setCategories(prev => prev.map(c =>
-            c.id === cat.id
-              ? { ...c, items: iSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(i => i.available !== false) }
-              : c
-          ));
+        // For each category, subscribe to its items
+        cats.forEach(cat => {
+          const iq = query(collection(db, 'restaurants', restaurantId, 'categories', cat.id, 'items'), orderBy('createdAt'));
+          const unsubItem = onSnapshot(
+            iq,
+            iSnap => {
+              setCategories(prev => prev.map(c =>
+                c.id === cat.id
+                  ? { ...c, items: iSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(i => i.available !== false) }
+                  : c
+              ));
+            },
+            err => console.error('Load items failed:', err)
+          );
+          itemUnsubs.current.push(unsubItem);
         });
-        itemUnsubs.current.push(unsubItem);
-      });
 
-      setCategories(cats);
-      if (cats.length > 0) setActiveCategory(cats[0].id);
-    });
+        setCategories(cats);
+        if (cats.length > 0) setActiveCategory(cats[0].id);
+      },
+      err => {
+        console.error('Load categories failed:', err);
+        setLoadError('Could not load menu categories. Please refresh.');
+      }
+    );
 
     return () => {
       unsubCategories();
@@ -112,16 +170,28 @@ export default function MenuView() {
 
   const placeOrder = async (method = 'Cash') => {
     if (cart.length === 0) return;
+    if (!canPlaceOrders(restaurant)) {
+      showToast('Ordering is unavailable for this restaurant.', 'error');
+      return;
+    }
+    if (!tableNumber) {
+      showToast('Invalid table link. Please rescan the QR code.', 'error');
+      return;
+    }
     setOrdering(true);
     try {
       const payload = buildOrderPayload({
         cart, tableNumber, taxRate: restaurant?.taxRate, method,
-        extra: method === 'Cash' ? {} : {},
+        extra: {
+          ...(tableId ? { tableId } : {}),
+          paymentStatus: method === 'UPI QR' ? 'pending_verification' : 'unpaid',
+        },
         instructions,
       });
       payload.createdAt = serverTimestamp();
       await addDoc(collection(db, 'restaurants', restaurantId, 'orders'), payload);
       setCart([]);
+      setInstructions('');
       setShowCart(false);
       setShowUpi(false);
       showToast('Order placed! The kitchen has been notified. 🍳');
@@ -136,16 +206,21 @@ export default function MenuView() {
   const submitRazorpayOrder = async (res) => {
     const payload = buildOrderPayload({
       cart, tableNumber, taxRate: restaurant?.taxRate, method: 'Razorpay Online',
-      extra: { paymentStatus: 'paid', razorpayPaymentId: res.razorpay_payment_id },
+      extra: {
+        ...(tableId ? { tableId } : {}),
+        paymentStatus: 'pending_verification',
+        razorpayPaymentId: res.razorpay_payment_id || '',
+      },
       instructions,
     });
     payload.createdAt = serverTimestamp();
     try {
       await addDoc(collection(db, 'restaurants', restaurantId, 'orders'), payload);
       setCart([]);
+      setInstructions('');
       setShowCart(false);
       setShowUpi(false);
-      showToast('Payment successful! Your order has been sent to the kitchen. 🍳');
+      showToast('Payment submitted! Your order has been sent to the kitchen. 🍳');
     } catch (err) {
       console.error('Razorpay order save failed:', err);
       showToast('Payment succeeded but the order could not be saved. Please contact the restaurant.', 'error');
@@ -154,22 +229,36 @@ export default function MenuView() {
     }
   };
 
+  const hasRestaurantRazorpay = Boolean((restaurant?.razorpayKeyId || '').trim());
+
   const placeOrderWithRazorpay = async () => {
     if (cart.length === 0) return;
+    if (!canPlaceOrders(restaurant)) {
+      showToast('Ordering is unavailable for this restaurant.', 'error');
+      return;
+    }
+    if (!tableNumber) {
+      showToast('Invalid table link. Please rescan the QR code.', 'error');
+      return;
+    }
+    const customKey = (restaurant?.razorpayKeyId || '').trim();
+    if (!customKey) {
+      showToast('Online card/UPI payment is not configured by this restaurant yet.', 'error');
+      return;
+    }
     setOrdering(true);
     try {
-      const customKey = restaurant?.razorpayKeyId || DEFAULT_RAZORPAY_KEY;
       await initializeRazorpayPayment({
         amount: finalTotal,
-        currency: currency === '₹' ? 'INR' : currency,
-        name: restaurant?.name || 'DinePulse Fine Dining',
+        currency: currencyToIsoCode(currency),
+        name: restaurant?.name || 'QResto Fine Dining',
         description: `Order for Table ${tableNumber}`,
         key: customKey,
         onSuccess: submitRazorpayOrder,
         onFailure: (err) => {
           setOrdering(false);
           if (!err?.dismissed) {
-            showToast('Razorpay Payment failed or cancelled.', 'error');
+            showToast(err?.message || 'Razorpay Payment failed or cancelled.', 'error');
           }
         }
       });
@@ -204,15 +293,19 @@ export default function MenuView() {
     }
   };
 
-  // Filtered menu
-  const filteredCategories = searchQuery.trim()
+  // Filtered menu (searches both dish names and descriptions)
+  const qLower = searchQuery.trim().toLowerCase();
+  const filteredCategories = qLower
     ? categories.map(c => ({
         ...c,
-        items: (c.items || []).filter(i => i.name.toLowerCase().includes(searchQuery.toLowerCase()))
+        items: (c.items || []).filter(i =>
+          (i.name || '').toLowerCase().includes(qLower) ||
+          (i.description || '').toLowerCase().includes(qLower)
+        )
       })).filter(c => c.items.length > 0)
     : categories;
 
-  if (notFound) return (
+  if (!restaurantId || notFound) return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-color)', flexDirection: 'column', gap: '16px', padding: '20px', textAlign: 'center' }}>
       <AlertCircle size={64} color="var(--primary)" style={{ opacity: 0.5 }} />
       <h2>Restaurant Not Found</h2>
@@ -220,12 +313,32 @@ export default function MenuView() {
     </div>
   );
 
-  if (!restaurant) return (
+  if (loadError) return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-color)', flexDirection: 'column', gap: '16px', padding: '20px', textAlign: 'center' }}>
+      <AlertCircle size={64} color="#ff4757" style={{ opacity: 0.7 }} />
+      <h2>Unable to Load Menu</h2>
+      <p style={{ color: 'var(--text-muted)' }}>{loadError}</p>
+      <button className="btn-primary" onClick={() => window.location.reload()}>Retry</button>
+    </div>
+  );
+
+  if (tableInvalid) return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-color)', flexDirection: 'column', gap: '16px', padding: '20px', textAlign: 'center' }}>
+      <AlertCircle size={64} color="var(--primary)" style={{ opacity: 0.6 }} />
+      <h2>Invalid or Expired Table QR</h2>
+      <p style={{ color: 'var(--text-muted)' }}>This table QR code is no longer valid. Please scan the latest QR standee on your table.</p>
+    </div>
+  );
+
+  if (!restaurant || (tableToken && !currentResolved)) return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-color)', flexDirection: 'column', gap: '16px' }}>
       <div style={{ width: '48px', height: '48px', border: '4px solid var(--border)', borderTop: '4px solid var(--primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
       <p style={{ color: 'var(--text-muted)' }}>Loading menu...</p>
     </div>
   );
+
+  const logoSrc = normalizeImageUrl(restaurant.logo);
+  const upiQrSrc = normalizeImageUrl(restaurant.upiQrUrl);
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-color)', paddingBottom: '90px' }}>
@@ -238,8 +351,8 @@ export default function MenuView() {
       <header style={{ background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: '16px 20px', position: 'sticky', top: 0, zIndex: 100, backdropFilter: 'blur(16px)' }}>
         <div style={{ maxWidth: '600px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            {restaurant.logo ? (
-              <img src={restaurant.logo} alt={restaurant.name} style={{ width: '40px', height: '40px', borderRadius: '12px', objectFit: 'cover', border: '1px solid var(--border)' }} />
+            {logoSrc ? (
+              <img src={logoSrc} alt={restaurant.name} style={{ width: '40px', height: '40px', borderRadius: '12px', objectFit: 'cover', border: '1px solid var(--border)' }} />
             ) : (
               <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'linear-gradient(135deg, #d97706, #f59e0b)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', color: '#060709', fontSize: '1.2rem' }}>
                 {restaurant.name?.[0] || 'D'}
@@ -354,7 +467,7 @@ export default function MenuView() {
               padding: '14px 22px',
               borderRadius: '50px',
               display: 'flex',
-              justify: 'space-between',
+              justifyContent: 'space-between',
               alignItems: 'center',
               cursor: 'pointer',
               boxShadow: '0 10px 30px rgba(245, 158, 11, 0.4)',
@@ -432,14 +545,16 @@ export default function MenuView() {
                   </div>
                 ) : !showUpi ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    {/* Razorpay Online Payment */}
-                    <button onClick={placeOrderWithRazorpay} disabled={ordering} 
-                      style={{ width: '100%', padding: '15px', background: 'linear-gradient(135deg, #d97706, #f59e0b)', color: '#060709', border: 'none', borderRadius: '14px', fontWeight: '900', fontSize: '1rem', cursor: ordering ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: '0 6px 20px rgba(245,158,11,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                      <CreditCard size={18} /> {ordering ? 'Opening Razorpay...' : 'Pay via Razorpay (Cards, UPI, NetBanking)'}
-                    </button>
+                    {/* Razorpay Online Payment — ONLY when the restaurant configured its own Merchant Key */}
+                    {hasRestaurantRazorpay && (
+                      <button onClick={placeOrderWithRazorpay} disabled={ordering}
+                        style={{ width: '100%', padding: '15px', background: 'linear-gradient(135deg, #d97706, #f59e0b)', color: '#060709', border: 'none', borderRadius: '14px', fontWeight: '900', fontSize: '1rem', cursor: ordering ? 'not-allowed' : 'pointer', fontFamily: 'inherit', boxShadow: '0 6px 20px rgba(245,158,11,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                        <CreditCard size={18} /> {ordering ? 'Opening Razorpay...' : 'Pay via Razorpay (Cards, UPI, NetBanking)'}
+                      </button>
+                    )}
 
                     {/* Manual UPI */}
-                    {(restaurant.upiId || restaurant.upiQrUrl) && (
+                    {(restaurant.upiId || upiQrSrc) && (
                       <button onClick={() => setShowUpi(true)} disabled={ordering} 
                         style={{ width: '100%', padding: '14px', background: 'var(--surface)', color: '#14b8a6', border: '1.5px solid #14b8a6', borderRadius: '14px', fontWeight: '800', fontSize: '0.95rem', cursor: ordering ? 'not-allowed' : 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
                         <Smartphone size={16} /> Pay via Static UPI QR
@@ -456,11 +571,11 @@ export default function MenuView() {
                   <div className="animate-fade-in" style={{ background: 'var(--bg-color)', borderRadius: '16px', padding: '20px', textAlign: 'center', border: '1px solid var(--primary)' }}>
                     <h3 style={{ fontWeight: '800', marginBottom: '8px', color: '#fcd34d' }}>Pay {currency}{finalTotal.toFixed(2)} via UPI QR</h3>
                     <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '14px' }}>Scan the QR code below to complete payment.</p>
-                    {restaurant.upiQrUrl && (
-                      <img src={restaurant.upiQrUrl} alt="UPI QR Code" style={{ width: '180px', height: '180px', objectFit: 'contain', background: 'white', padding: '8px', borderRadius: '12px', marginBottom: '14px', border: '1px solid var(--border)' }} />
+                    {upiQrSrc && (
+                      <img src={upiQrSrc} alt="UPI QR Code" style={{ width: '180px', height: '180px', objectFit: 'contain', background: 'white', padding: '8px', borderRadius: '12px', marginBottom: '14px', border: '1px solid var(--border)' }} />
                     )}
                     {restaurant.upiId && (
-                      <a href={`upi://pay?pa=${restaurant.upiId}&pn=${encodeURIComponent(restaurant.name || 'Restaurant')}&am=${finalTotal.toFixed(2)}&cu=INR`} 
+                      <a href={`upi://pay?pa=${encodeURIComponent(restaurant.upiId.trim())}&pn=${encodeURIComponent(restaurant.name || 'Restaurant')}&am=${finalTotal.toFixed(2)}&cu=${encodeURIComponent(currencyToIsoCode(currency))}`}
                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', width: '100%', padding: '12px', background: 'var(--bg-color)', color: '#14b8a6', border: '1.5px solid #14b8a6', borderRadius: '12px', fontWeight: '800', fontSize: '0.95rem', textDecoration: 'none', marginBottom: '16px' }}>
                           ⚡ Pay via PhonePe / GPay App
                       </a>
@@ -599,14 +714,34 @@ function Toast({ toast, onDone }) {
   );
 }
 
+function MenuItemImage({ src, alt }) {
+  const [failed, setFailed] = useState(false);
+  const normalized = normalizeImageUrl(src);
+  if (!normalized || failed) {
+    return (
+      <div style={{ width: '74px', height: '74px', borderRadius: '12px', background: 'var(--bg-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.6rem', flexShrink: 0 }}>
+        🍽️
+      </div>
+    );
+  }
+  return (
+    <img
+      src={normalized}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      style={{ width: '74px', height: '74px', borderRadius: '12px', objectFit: 'cover', flexShrink: 0 }}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 function ItemCard({ item, currency, qty, onAdd, onRemove }) {
+  const numericPrice = Number(item.price);
+  const displayPrice = Number.isFinite(numericPrice) ? numericPrice.toFixed(2) : '0.00';
   return (
     <div style={{ background: 'var(--surface)', borderRadius: '16px', border: '1px solid var(--border)', padding: '12px', display: 'flex', gap: '12px', alignItems: 'center' }}>
       {/* Image */}
-      {item.image
-        ? <img src={item.image} alt={item.name} style={{ width: '74px', height: '74px', borderRadius: '12px', objectFit: 'cover', flexShrink: 0 }} onError={e => { e.target.style.display = 'none'; }} />
-        : <div style={{ width: '74px', height: '74px', borderRadius: '12px', background: 'var(--bg-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.6rem', flexShrink: 0 }}>🍽️</div>
-      }
+      <MenuItemImage src={item.image} alt={item.name} />
 
       {/* Info */}
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -622,7 +757,7 @@ function ItemCard({ item, currency, qty, onAdd, onRemove }) {
             {item.description}
           </p>
         )}
-        <span style={{ fontWeight: '900', color: '#f59e0b', fontSize: '0.95rem' }}>{currency}{parseFloat(item.price).toFixed(2)}</span>
+        <span style={{ fontWeight: '900', color: '#f59e0b', fontSize: '0.95rem' }}>{currency}{displayPrice}</span>
       </div>
 
       {/* Add/Remove Button */}

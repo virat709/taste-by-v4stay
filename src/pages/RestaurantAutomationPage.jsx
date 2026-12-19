@@ -8,13 +8,13 @@ export default function RestaurantAutomationPage() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-color)' }}>
       <Helmet>
-        <title>#1 Restaurant Automation Software & Systems | DinePulse</title>
-        <meta name="description" content="Automate your restaurant front-of-house, QR table ordering, kitchen dispatch, and sales analytics with DinePulse restaurant automation software." />
+        <title>#1 Restaurant Automation Software & Systems | QResto</title>
+        <meta name="description" content="Automate your restaurant front-of-house, QR table ordering, kitchen dispatch, and sales analytics with QResto restaurant automation software." />
         <meta name="keywords" content="restaurant automation, restaurant automation software, restaurant automation system, food service automation, automated QR menu" />
         <link rel="canonical" href="https://taste.v4stay.com/restaurant-automation" />
 
-        <meta property="og:title" content="#1 Restaurant Automation Software & Systems | DinePulse" />
-        <meta property="og:description" content="Automate dining table service and kitchen operations with DinePulse." />
+        <meta property="og:title" content="#1 Restaurant Automation Software & Systems | QResto" />
+        <meta property="og:description" content="Automate dining table service and kitchen operations with QResto." />
         <meta property="og:url" content="https://taste.v4stay.com/restaurant-automation" />
         <meta property="og:image" content="https://taste.v4stay.com/logo.png" />
       </Helmet>
@@ -22,8 +22,8 @@ export default function RestaurantAutomationPage() {
       {/* Header */}
       <header style={{ padding: '14px 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, zIndex: 100, background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: '800', fontSize: '1.25rem', letterSpacing: '-0.5px', cursor: 'pointer' }} onClick={() => navigate('/')}>
-          <img src="/logo.png" alt="DinePulse Restaurant Automation Logo" style={{ height: '26px', width: 'auto', borderRadius: '6px' }} />
-          <span>DinePulse</span>
+          <img src="/logo.png" alt="QResto Restaurant Automation Logo" style={{ height: '26px', width: 'auto', borderRadius: '6px' }} />
+          <span>QResto</span>
         </div>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }} className="lp-header-actions">
           <button onClick={() => navigate('/auth')} className="btn-secondary lp-signin" style={{ padding: '8px 18px', fontSize: '0.88rem' }}>Sign In</button>
@@ -40,7 +40,7 @@ export default function RestaurantAutomationPage() {
           Complete <span className="text-gradient-gold">Restaurant Automation</span> System
         </h1>
         <p style={{ fontSize: '1.1rem', color: 'var(--text-muted)', marginBottom: '32px', lineHeight: '1.65', maxWidth: '680px', margin: '0 auto 32px' }}>
-          DinePulse delivers end-to-end <strong>restaurant automation software</strong>. Streamline table QR ordering, eliminate waiter bottlenecks, auto-route tickets to kitchen display screens, and gain real-time sales clarity.
+          QResto delivers end-to-end <strong>restaurant automation software</strong>. Streamline table QR ordering, eliminate waiter bottlenecks, auto-route tickets to kitchen display screens, and gain real-time sales clarity.
         </p>
         <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
           <button className="btn-primary" style={{ padding: '14px 32px', fontSize: '0.98rem' }} onClick={() => navigate('/auth')}>
@@ -51,7 +51,7 @@ export default function RestaurantAutomationPage() {
 
       {/* Grid */}
       <section className="section-pad" style={{ padding: '50px 40px', maxWidth: '1050px', margin: '0 auto' }}>
-        <h2 style={{ textAlign: 'center', fontSize: '2rem', fontWeight: '800', marginBottom: '40px' }}>How DinePulse Automates Your Restaurant</h2>
+        <h2 style={{ textAlign: 'center', fontSize: '2rem', fontWeight: '800', marginBottom: '40px' }}>How QResto Automates Your Restaurant</h2>
         
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
           <div style={{ background: 'var(--surface)', padding: '26px', borderRadius: '18px', border: '1px solid var(--border)' }}>
@@ -85,7 +85,7 @@ export default function RestaurantAutomationPage() {
 
       {/* Footer */}
       <footer style={{ padding: '28px 40px', background: 'var(--surface)', borderTop: '1px solid var(--border)', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-        © 2026 DinePulse — #1 Restaurant Automation Software Platform
+        © 2026 QResto — #1 Restaurant Automation Software Platform
       </footer>
     </div>
   );

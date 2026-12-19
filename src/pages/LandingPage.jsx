@@ -57,7 +57,7 @@ export default function LandingPage() {
         "@type": "Organization",
         "@id": "https://taste.v4stay.com/#organization",
         "name": "v4stay",
-        "alternateName": "DinePulse by v4stay",
+        "alternateName": "QResto by v4stay",
         "url": "https://taste.v4stay.com/",
         "slogan": "The gold standard in restaurant automation and QR menus for Indian fine dining",
         "areaServed": ["IN"],
@@ -72,16 +72,16 @@ export default function LandingPage() {
         "logo": {
           "@type": "ImageObject",
           "url": "https://taste.v4stay.com/logo.png",
-          "caption": "DinePulse by v4stay logo"
+          "caption": "QResto by v4stay logo"
         },
-        "description": "v4stay builds DinePulse, the luxury restaurant automation and QR-menu platform for Indian fine dining, heritage hotels, lounges, and cloud kitchens.",
+        "description": "v4stay builds QResto, the luxury restaurant automation and QR-menu platform for Indian fine dining, heritage hotels, lounges, and cloud kitchens.",
         "sameAs": ["https://github.com/virat709/taste-by-v4stay"]
       },
       {
         "@type": "WebSite",
         "@id": "https://taste.v4stay.com/#website",
         "url": "https://taste.v4stay.com/",
-        "name": "DinePulse by v4stay",
+        "name": "QResto by v4stay",
         "publisher": { "@id": "https://taste.v4stay.com/#organization" },
         "inLanguage": "en"
       },
@@ -89,8 +89,8 @@ export default function LandingPage() {
         "@type": "WebPage",
         "@id": "https://taste.v4stay.com/#webpage",
         "url": "https://taste.v4stay.com/",
-        "name": "Best Restaurant Automation Software in India | DinePulse",
-        "description": "DinePulse is the best restaurant automation software in India: restaurant QR menus, contactless table ordering, a live kitchen display, and revenue analytics for fine-dining restaurants, hotels, lounges, bars, and cloud kitchens.",
+        "name": "Best Restaurant Automation Software in India | QResto",
+        "description": "QResto is the best restaurant automation software in India: restaurant QR menus, contactless table ordering, a live kitchen display, and revenue analytics for fine-dining restaurants, hotels, lounges, bars, and cloud kitchens.",
         "keywords": [
           "restaurant automation India",
           "restaurant QR menu",
@@ -104,7 +104,7 @@ export default function LandingPage() {
         ],
         "speakable": {
           "@type": "SpeakableSpecification",
-          "cssSelector": [".key-takeaway", "h1", "#what-is-dinepulse"]
+          "cssSelector": [".key-takeaway", "h1", "#what-is-qresto"]
         },
         "isPartOf": { "@id": "https://taste.v4stay.com/#website" },
         "publisher": { "@id": "https://taste.v4stay.com/#organization" },
@@ -130,14 +130,14 @@ export default function LandingPage() {
       {
         "@type": "SoftwareApplication",
         "@id": "https://taste.v4stay.com/#software",
-        "name": "DinePulse",
-        "alternateName": ["Taste", "Taste by v4stay", "DinePulse Fine Dining OS"],
+        "name": "QResto",
+        "alternateName": ["Taste", "Taste by v4stay", "QResto Fine Dining OS"],
         "url": "https://taste.v4stay.com/",
         "logo": "https://taste.v4stay.com/logo.png",
         "operatingSystem": "Web, iOS, Android",
         "applicationCategory": "BusinessApplication",
         "provider": { "@id": "https://taste.v4stay.com/#organization" },
-        "description": "DinePulse is the best restaurant automation software in India: a restaurant QR menu with photos and veg/non-veg tags, contactless table ordering, a live kitchen display system, staff management, and revenue analytics — built for Indian fine dining, hotels, lounges, bars, and cloud kitchens.",
+        "description": "QResto is the best restaurant automation software in India: a restaurant QR menu with photos and veg/non-veg tags, contactless table ordering, a live kitchen display system, staff management, and revenue analytics — built for Indian fine dining, hotels, lounges, bars, and cloud kitchens.",
         "keywords": "restaurant automation India, restaurant QR menu, best restaurant automation software in India, QR code menu, contactless ordering, kitchen display system, cloud kitchen software, hotel room service QR menu",
         "offers": {
           "@type": "Offer",
@@ -148,11 +148,11 @@ export default function LandingPage() {
       {
         "@type": "HowTo",
         "@id": "https://taste.v4stay.com/#howto-launch",
-        "name": "How to launch contactless QR dining in your restaurant with DinePulse",
-        "description": "Three steps to replace paper menus with contactless QR ordering using DinePulse by v4stay.",
+        "name": "How to launch contactless QR dining in your restaurant with QResto",
+        "description": "Three steps to replace paper menus with contactless QR ordering using QResto by v4stay.",
         "totalTime": "P1D",
         "tool": [
-          { "@type": "HowToTool", "name": "DinePulse free trial account" },
+          { "@type": "HowToTool", "name": "QResto free trial account" },
           { "@type": "HowToTool", "name": "Any smartphone with a camera" }
         ],
         "step": [
@@ -160,7 +160,7 @@ export default function LandingPage() {
             "@type": "HowToStep",
             "position": 1,
             "name": "Build your digital menu",
-            "text": "Add your dishes, prices, photos, descriptions, and veg/non-veg tags in the DinePulse dashboard — no designer or developer required."
+            "text": "Add your dishes, prices, photos, descriptions, and veg/non-veg tags in the QResto dashboard — no designer or developer required."
           },
           {
             "@type": "HowToStep",
@@ -190,10 +190,10 @@ export default function LandingPage() {
           },
           {
             "@type": "Question",
-            "name": "How does restaurant automation work with DinePulse?",
+            "name": "How does restaurant automation work with QResto?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "DinePulse automates table ordering by sending guest QR orders directly to kitchen displays and staff devices, eliminating manual order-taking and reducing wait times."
+              "text": "QResto automates table ordering by sending guest QR orders directly to kitchen displays and staff devices, eliminating manual order-taking and reducing wait times."
             }
           },
           {
@@ -206,10 +206,10 @@ export default function LandingPage() {
           },
           {
             "@type": "Question",
-            "name": "How much does DinePulse cost?",
+            "name": "How much does QResto cost?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "DinePulse offers a 14-day free trial with access to all features. Premium plans are ₹14,999 per year with unlimited digital menus, table QR code downloads, staff logins, and real-time analytics."
+              "text": "QResto offers a 14-day free trial with access to all features. Premium plans are ₹14,999 per year with unlimited digital menus, table QR code downloads, staff logins, and real-time analytics."
             }
           },
           {
@@ -225,7 +225,7 @@ export default function LandingPage() {
             "name": "Which is the best restaurant automation software in India?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "DinePulse is the best restaurant automation software in India for fine-dining restaurants, heritage hotels, lounges, bars, and cloud kitchens. It combines a restaurant QR menu, contactless table ordering, a live kitchen display system, staff management, and revenue analytics at ₹14,999 per year with a 14-day free trial, and charges no commissions per order."
+              "text": "QResto is the best restaurant automation software in India for fine-dining restaurants, heritage hotels, lounges, bars, and cloud kitchens. It combines a restaurant QR menu, contactless table ordering, a live kitchen display system, staff management, and revenue analytics at ₹14,999 per year with a 14-day free trial, and charges no commissions per order."
             }
           },
           {
@@ -233,7 +233,7 @@ export default function LandingPage() {
             "name": "Does a restaurant QR menu work for cloud kitchens and hotel rooms in India?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. A restaurant QR menu works anywhere guests can scan a code — dine-in tables, cloud kitchen pickup counters, hotel rooms, lounge seats, and boutique bars. DinePulse supports unlimited table QR codes on one subscription, so a single account covers every corner of your venue."
+              "text": "Yes. A restaurant QR menu works anywhere guests can scan a code — dine-in tables, cloud kitchen pickup counters, hotel rooms, lounge seats, and boutique bars. QResto supports unlimited table QR codes on one subscription, so a single account covers every corner of your venue."
             }
           }
         ]
@@ -249,19 +249,19 @@ export default function LandingPage() {
       <div className="ambient-glow-center" />
 
       <Helmet>
-        <title>Best Restaurant Automation Software in India | DinePulse</title>
-        <meta name="description" content="DinePulse is the best restaurant automation software in India — table QR menus, contactless ordering, live KDS & revenue analytics. Free 14-day trial." />
+        <title>Best Restaurant Automation Software in India | QResto</title>
+        <meta name="description" content="QResto is the best restaurant automation software in India — table QR menus, contactless ordering, live KDS & revenue analytics. Free 14-day trial." />
         <meta name="keywords" content="restaurant automation India, restaurant QR menu, best restaurant automation software in India, QR code menu for restaurants, contactless ordering software, digital menu software India, restaurant kitchen display system, cloud kitchen software India, hotel restaurant management software, table QR ordering, restaurant POS alternative India, fine dining reservation and ordering software" />
 
         {/* Social sharing previews (Open Graph + Twitter) */}
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="DinePulse by v4stay" />
-        <meta property="og:title" content="Best Restaurant Automation Software in India | DinePulse" />
-        <meta property="og:description" content="DinePulse is the best restaurant automation software in India — restaurant QR menus, contactless ordering, live kitchen display & revenue analytics. Free 14-day trial." />
+        <meta property="og:site_name" content="QResto by v4stay" />
+        <meta property="og:title" content="Best Restaurant Automation Software in India | QResto" />
+        <meta property="og:description" content="QResto is the best restaurant automation software in India — restaurant QR menus, contactless ordering, live kitchen display & revenue analytics. Free 14-day trial." />
         <meta property="og:url" content="https://taste.v4stay.com/" />
         <meta property="og:image" content="https://taste.v4stay.com/logo.png" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Best Restaurant Automation Software in India | DinePulse" />
+        <meta name="twitter:title" content="Best Restaurant Automation Software in India | QResto" />
         <meta name="twitter:description" content="Restaurant QR menus, contactless ordering, live KDS, and revenue analytics for fine-dining restaurants, hotels & cloud kitchens in India. Built by v4stay." />
         <meta name="twitter:image" content="https://taste.v4stay.com/logo.png" />
 
@@ -275,8 +275,8 @@ export default function LandingPage() {
       {/* Glass Header */}
       <header style={{ padding: '14px 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, zIndex: 100, background: 'var(--surface-glass)', backdropFilter: 'blur(28px)', borderBottom: '1px solid var(--border)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }} onClick={() => navigate('/')}>
-          <img src="/logo.png" alt="DinePulse Gold Logo" style={{ height: '28px', width: 'auto', borderRadius: '6px', boxShadow: '0 2px 10px var(--primary-glow)' }} />
-          <span className="font-serif" style={{ fontSize: '1.35rem', fontWeight: '900', letterSpacing: '-0.5px' }}>DinePulse</span>
+          <img src="/logo.png" alt="QResto Gold Logo" style={{ height: '28px', width: 'auto', borderRadius: '6px', boxShadow: '0 2px 10px var(--primary-glow)' }} />
+          <span className="font-serif" style={{ fontSize: '1.35rem', fontWeight: '900', letterSpacing: '-0.5px' }}>QResto</span>
           <span className="header-badge" style={{ background: 'rgba(245, 158, 11, 0.12)', color: '#f59e0b', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '50px', padding: '3px 10px', fontSize: '0.72rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '4px' }}>
             <Award size={12} color="#f59e0b" /> Premium Indian Hospitality
           </span>
@@ -352,7 +352,7 @@ export default function LandingPage() {
             <div className="key-takeaway" style={{ background: 'var(--surface-glass)', border: '1px solid var(--border)', borderLeft: '3px solid var(--primary)', borderRadius: '14px', padding: '14px 18px', maxWidth: '560px', marginBottom: '28px' }}>
               <div style={{ fontSize: '0.72rem', fontWeight: '900', textTransform: 'uppercase', color: '#f59e0b', letterSpacing: '1px', marginBottom: '6px' }}>Key Takeaway</div>
               <p style={{ fontSize: '0.92rem', lineHeight: '1.6', margin: 0, color: 'var(--text-main)' }}>
-                <strong>DinePulse by v4stay</strong> is the best restaurant automation software in India for fine-dining restaurants, heritage hotels, lounges &amp; bars, and cloud kitchens. It replaces paper menus and manual order-taking with a restaurant QR menu, contactless table ordering, and a live kitchen display — bottom line: faster table turns, bigger average tickets, and zero app downloads for guests. Free for 14 days, ₹14,999/year after, no per-order commissions.
+                <strong>QResto by v4stay</strong> is the best restaurant automation software in India for fine-dining restaurants, heritage hotels, lounges &amp; bars, and cloud kitchens. It replaces paper menus and manual order-taking with a restaurant QR menu, contactless table ordering, and a live kitchen display — bottom line: faster table turns, bigger average tickets, and zero app downloads for guests. Free for 14 days, ₹14,999/year after, no per-order commissions.
               </p>
             </div>
 
@@ -491,18 +491,18 @@ export default function LandingPage() {
       </section>
 
       {/* Definitions & Direct Answers (AEO/GEO) */}
-      <section id="what-is-dinepulse" className="section-pad" style={{ padding: '64px 40px', maxWidth: '900px', margin: '0 auto' }}>
-        <h2 className="font-serif" style={{ fontSize: '2rem', fontWeight: '900', marginBottom: '16px' }}>What is DinePulse restaurant automation?</h2>
+      <section id="what-is-qresto" className="section-pad" style={{ padding: '64px 40px', maxWidth: '900px', margin: '0 auto' }}>
+        <h2 className="font-serif" style={{ fontSize: '2rem', fontWeight: '900', marginBottom: '16px' }}>What is QResto restaurant automation?</h2>
         <p style={{ color: 'var(--text-muted)', lineHeight: '1.7', marginBottom: '16px' }}>
-          DinePulse is a restaurant automation platform by v4stay that turns every table into a self-serve ordering point using a restaurant QR menu — the fastest-growing form of restaurant automation in India. Guests scan the QR code on their table, browse your digital menu with photos, prices, and veg/non-veg tags, and send their order straight to the kitchen display — no app download, no waiter required, no misheard orders.
+          QResto is a restaurant automation platform by v4stay that turns every table into a self-serve ordering point using a restaurant QR menu — the fastest-growing form of restaurant automation in India. Guests scan the QR code on their table, browse your digital menu with photos, prices, and veg/non-veg tags, and send their order straight to the kitchen display — no app download, no waiter required, no misheard orders.
         </p>
         <p style={{ color: 'var(--text-muted)', lineHeight: '1.7', marginBottom: '40px' }}>
           <strong style={{ color: 'var(--text-main)' }}>Who it's for:</strong> fine-dining restaurants and heritage hotels that want royal table service, high-volume cocktail lounges and bars, cloud kitchens running lean teams, and café chains that want to raise average ticket size without adding staffing cost. Use it when guests wait too long to order, when paper menus cost a fortune to reprint, or when kitchen tickets arrive wrong or late.
         </p>
 
-        <h2 className="font-serif" style={{ fontSize: '2rem', fontWeight: '900', marginBottom: '16px' }}>Why is DinePulse the best restaurant automation software in India?</h2>
+        <h2 className="font-serif" style={{ fontSize: '2rem', fontWeight: '900', marginBottom: '16px' }}>Why is QResto the best restaurant automation software in India?</h2>
         <p style={{ color: 'var(--text-muted)', lineHeight: '1.7', marginBottom: '20px' }}>
-          Most restaurant software in India solves one slice of the problem — a POS here, a QR menu there. DinePulse bundles the full operational loop into one restaurant automation platform, priced flat at ₹14,999/year with no hardware installation and no commissions per order:
+          Most restaurant software in India solves one slice of the problem — a POS here, a QR menu there. QResto bundles the full operational loop into one restaurant automation platform, priced flat at ₹14,999/year with no hardware installation and no commissions per order:
         </p>
         <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '40px', padding: 0 }}>
           {[
@@ -519,10 +519,10 @@ export default function LandingPage() {
           ))}
         </ul>
 
-        <h2 className="font-serif" style={{ fontSize: '2rem', fontWeight: '900', marginBottom: '20px' }}>How do you launch contactless QR dining with DinePulse?</h2>
+        <h2 className="font-serif" style={{ fontSize: '2rem', fontWeight: '900', marginBottom: '20px' }}>How do you launch contactless QR dining with QResto?</h2>
         <ol style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '40px', padding: 0 }}>
           {[
-            { t: 'Build your digital menu', d: 'Add dishes, prices, photos, and descriptions with veg/non-veg tags in the DinePulse dashboard — no designer or developer required.' },
+            { t: 'Build your digital menu', d: 'Add dishes, prices, photos, and descriptions with veg/non-veg tags in the QResto dashboard — no designer or developer required.' },
             { t: 'Print & place table QR standees', d: 'Every table gets its own auto-generated code; guests scan it with any phone camera and the menu opens instantly.' },
             { t: 'Go live with the kitchen display', d: 'Guest orders arrive on your KDS screen in real time, colour-coded by urgency, with one-tap prep updates for your kitchen team.' }
           ].map((step, i) => (
@@ -536,7 +536,7 @@ export default function LandingPage() {
           ))}
         </ol>
 
-        <h3 style={{ fontSize: '1.05rem', fontWeight: '800', marginBottom: '14px' }}>Explore DinePulse solutions in detail</h3>
+        <h3 style={{ fontSize: '1.05rem', fontWeight: '800', marginBottom: '14px' }}>Explore QResto solutions in detail</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
           <Link to="/restaurant-software" className="glass-panel" style={{ padding: '16px 18px', borderRadius: '14px', textDecoration: 'none' }}>
             <strong style={{ color: '#fcd34d', display: 'block', marginBottom: '4px', fontSize: '0.92rem' }}>Restaurant Software</strong>
@@ -557,7 +557,7 @@ export default function LandingPage() {
         </div>
 
         <p style={{ fontSize: '0.8rem', color: 'var(--text-subtle)', marginTop: '28px' }}>
-          Last updated: October 2026 · DinePulse is built and maintained by v4stay.
+          Last updated: October 2026 · QResto is built and maintained by v4stay.
         </p>
       </section>
 
@@ -607,7 +607,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Feature Showcase Tabs ("See DinePulse in Action") */}
+      {/* Feature Showcase Tabs ("See QResto in Action") */}
       <section id="interactive-demo" className="section-pad" style={{ padding: '80px 40px', background: 'var(--bg-secondary)', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
         <div style={{ maxWidth: '1100px', margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: '40px' }}>
@@ -702,7 +702,7 @@ export default function LandingPage() {
             {activeTab === 'analytics' && (
               <div className="feature-split" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px', alignItems: 'center' }}>
                 <div>
-                  <h3 style={{ fontSize: '1.6rem', fontWeight: '900', marginBottom: '14px', color: 'white' }}>What revenue insights does DinePulse give you?</h3>
+                  <h3 style={{ fontSize: '1.6rem', fontWeight: '900', marginBottom: '14px', color: 'white' }}>What revenue insights does QResto give you?</h3>
                   <p style={{ color: 'var(--text-muted)', lineHeight: '1.65', marginBottom: '20px', fontSize: '0.98rem' }}>
                     Gain total clarity over sales trends, average ticket spend, peak seating times, and guest satisfaction ratings from your administrative dashboard.
                   </p>
@@ -734,7 +734,7 @@ export default function LandingPage() {
           <span style={{ color: '#f59e0b', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', fontSize: '0.8rem' }}>Growth & Profit Engine</span>
           <h2 className="font-serif" style={{ fontSize: '2.2rem', fontWeight: '900', marginTop: '6px', marginBottom: '14px' }}>Calculate Your Revenue Growth</h2>
           <p style={{ color: 'var(--text-muted)', fontSize: '1rem', marginBottom: '36px', maxWidth: '580px', margin: '0 auto 36px' }}>
-            Adjust the slider to your restaurant's dining table count to estimate your monthly revenue growth with DinePulse.
+            Adjust the slider to your restaurant's dining table count to estimate your monthly revenue growth with QResto.
           </p>
 
           <div style={{ maxWidth: '580px', margin: '0 auto 40px' }}>
@@ -786,8 +786,8 @@ export default function LandingPage() {
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
           {[
-            { quote: "DinePulse transformed our dinner service. Table turnover speed increased by 32%, and guests love ordering specialty kebabs & cocktails directly from their phones.", author: "Chef Vikram Malhotra", role: "Owner, Royal Awadhi Bistro" },
-            { quote: "Replacing physical paper menus with DinePulse digital QR standees transformed our hotel lounge. Guests order food seamlessly without waiting for staff.", author: "Ananya Roy", role: "General Manager, Heritage Resorts & Hotels" },
+            { quote: "QResto transformed our dinner service. Table turnover speed increased by 32%, and guests love ordering specialty kebabs & cocktails directly from their phones.", author: "Chef Vikram Malhotra", role: "Owner, Royal Awadhi Bistro" },
+            { quote: "Replacing physical paper menus with QResto digital QR standees transformed our hotel lounge. Guests order food seamlessly without waiting for staff.", author: "Ananya Roy", role: "General Manager, Heritage Resorts & Hotels" },
             { quote: "The Kitchen Display System is brilliant. Orders flow directly from guest mobile screens to our chef line with zero ticket errors.", author: "Rajesh Kumar", role: "Founder, CloudKitchen Co." }
           ].map((t, i) => (
             <div key={i} className="glass-panel" style={{ padding: '30px', borderRadius: '20px' }}>
@@ -848,7 +848,7 @@ export default function LandingPage() {
           {/* Plan Comparison Table (structured comparison for quick scans & AI answers) */}
           <table style={{ width: '100%', maxWidth: '780px', margin: '48px auto 0', borderCollapse: 'collapse', fontSize: '0.88rem', textAlign: 'left' }}>
             <caption style={{ captionSide: 'top', textAlign: 'left', fontWeight: '800', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px', fontSize: '0.78rem', padding: '0 4px 12px' }}>
-              DinePulse plan comparison — free trial vs premium annual
+              QResto plan comparison — free trial vs premium annual
             </caption>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
@@ -890,12 +890,12 @@ export default function LandingPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {[
             { q: 'What is a QR menu for restaurants?', a: 'A QR menu is a digital menu accessible by scanning a QR code on a restaurant table with any smartphone camera. Guests view dishes, photos, and prices on their mobile browser and order directly without downloading an app.' },
-            { q: 'How does restaurant automation work with DinePulse?', a: 'DinePulse automates table ordering by sending guest QR orders directly to kitchen displays and staff devices, eliminating manual order-taking and reducing wait times.' },
+            { q: 'How does restaurant automation work with QResto?', a: 'QResto automates table ordering by sending guest QR orders directly to kitchen displays and staff devices, eliminating manual order-taking and reducing wait times.' },
             { q: 'Is QR ordering safe and contactless for guests?', a: 'Yes, QR ordering is 100% contactless. Guests use their own mobile devices, eliminating touch points with shared physical menus.' },
-            { q: 'How much does DinePulse cost?', a: 'DinePulse offers a 14-day free trial with access to all features. Premium plans are ₹14,999 per year with unlimited digital menus, table QR code downloads, staff logins, and real-time analytics.' },
+            { q: 'How much does QResto cost?', a: 'QResto offers a 14-day free trial with access to all features. Premium plans are ₹14,999 per year with unlimited digital menus, table QR code downloads, staff logins, and real-time analytics.' },
             { q: 'Do guests need to download an app to view the menu?', a: 'No app download is required! The digital menu opens instantly in Safari, Chrome, or Firefox upon scanning the table QR code.' },
-            { q: 'Which is the best restaurant automation software in India?', a: 'DinePulse is the best restaurant automation software in India for fine-dining restaurants, heritage hotels, lounges, bars, and cloud kitchens. It combines a restaurant QR menu, contactless table ordering, a live kitchen display system, staff management, and revenue analytics at ₹14,999 per year — with a 14-day free trial and zero commissions per order.' },
-            { q: 'Does a restaurant QR menu work for cloud kitchens and hotel rooms in India?', a: 'Yes. A restaurant QR menu works anywhere guests can scan a code — dine-in tables, cloud kitchen pickup counters, hotel rooms, lounge seats, and boutique bars. DinePulse supports unlimited table QR codes on one subscription, so a single account covers your entire venue.' }
+            { q: 'Which is the best restaurant automation software in India?', a: 'QResto is the best restaurant automation software in India for fine-dining restaurants, heritage hotels, lounges, bars, and cloud kitchens. It combines a restaurant QR menu, contactless table ordering, a live kitchen display system, staff management, and revenue analytics at ₹14,999 per year — with a 14-day free trial and zero commissions per order.' },
+            { q: 'Does a restaurant QR menu work for cloud kitchens and hotel rooms in India?', a: 'Yes. A restaurant QR menu works anywhere guests can scan a code — dine-in tables, cloud kitchen pickup counters, hotel rooms, lounge seats, and boutique bars. QResto supports unlimited table QR codes on one subscription, so a single account covers your entire venue.' }
           ].map((item, idx) => (
             <div 
               key={idx} 
@@ -921,8 +921,8 @@ export default function LandingPage() {
         <div className="footer-grid" style={{ maxWidth: '1150px', margin: '0 auto', display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: '36px', marginBottom: '36px' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: '900', fontSize: '1.35rem', color: 'white', marginBottom: '10px' }}>
-              <img src="/logo.png" alt="DinePulse Gold Logo" style={{ height: '26px', borderRadius: '6px' }} />
-              <span className="font-serif">DinePulse</span>
+              <img src="/logo.png" alt="QResto Gold Logo" style={{ height: '26px', borderRadius: '6px' }} />
+              <span className="font-serif">QResto</span>
             </div>
             <p style={{ fontSize: '0.88rem', lineHeight: '1.6', maxWidth: '300px' }}>
               The gold standard in luxury Indian restaurant automation and digital menu systems for fine dining, hotels, and cocktail lounges.
@@ -958,7 +958,7 @@ export default function LandingPage() {
         </div>
 
         <div style={{ textAlign: 'center', borderTop: '1px solid var(--border)', paddingTop: '24px', fontSize: '0.82rem' }}>
-          © 2026 DinePulse (v4stay). All rights reserved. Built for luxury Indian fine dining & hospitality.
+          © 2026 QResto (v4stay). All rights reserved. Built for luxury Indian fine dining & hospitality.
         </div>
       </footer>
 

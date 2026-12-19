@@ -1,20 +1,16 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AdminLayout } from './Dashboard';
 import { useAuth } from '../../context/AuthContext';
 import { db } from '../../lib/firebase';
 import {
   doc, onSnapshot, collection, updateDoc, deleteDoc,
-  serverTimestamp, query, orderBy
+  serverTimestamp, query, orderBy, limit
 } from 'firebase/firestore';
 import {
   Hotel, Link2, Trash2, CheckCircle2, Clock, XCircle,
   Copy, Check, RefreshCw, Eye, EyeOff, AlertCircle, Building2
 } from 'lucide-react';
-
-function genKey(uid) {
-  const rand = Math.random().toString(36).slice(2, 10).toUpperCase();
-  return `DP-${uid.slice(0, 6).toUpperCase()}-${rand}`;
-}
+import { generateIntegrationKey } from '../../lib/utils';
 
 // Hotel orders arrive from the V4Stay integration — amounts may be strings.
 function toNum(v) {
@@ -77,7 +73,7 @@ export default function HotelPartners() {
 
   useEffect(() => {
     if (!user) return;
-    const q = query(collection(db, 'restaurants', user.uid, 'orders'), orderBy('createdAt', 'desc'));
+    const q = query(collection(db, 'restaurants', user.uid, 'orders'), orderBy('createdAt', 'desc'), limit(100));
     return onSnapshot(q, snap => {
       const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       setHotelOrders(all.filter(o => o.source === 'hotel'));
@@ -88,40 +84,54 @@ export default function HotelPartners() {
     if (!user) return;
     setGeneratingKey(true);
     try {
-      const key = genKey(user.uid);
+      const key = generateIntegrationKey(user.uid);
       await updateDoc(doc(db, 'restaurants', user.uid), {
         integrationKey: key,
         integrationKeyGeneratedAt: serverTimestamp(),
       });
+    } catch (err) {
+      console.error('Generate integration key failed:', err);
     } finally {
       setGeneratingKey(false);
     }
   };
 
-  const copyKey = () => {
+  const copyKey = async () => {
     if (!myKey) return;
-    navigator.clipboard.writeText(myKey);
+    try {
+      await navigator.clipboard.writeText(myKey);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = myKey;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2200);
   };
 
-  const approvePartner = id =>
+  const approvePartner = (id) =>
     updateDoc(doc(db, 'restaurants', user.uid, 'hotelPartners', id), {
       status: 'approved', approvedAt: serverTimestamp(),
-    });
+    }).catch(err => console.error('Approve partner failed:', err));
 
-  const rejectPartner = id =>
+  const rejectPartner = (id) =>
     updateDoc(doc(db, 'restaurants', user.uid, 'hotelPartners', id), {
       status: 'rejected', rejectedAt: serverTimestamp(),
-    });
+    }).catch(err => console.error('Reject partner failed:', err));
 
-  const removePartner = id =>
-    deleteDoc(doc(db, 'restaurants', user.uid, 'hotelPartners', id));
+  const removePartner = (id, name) => {
+    if (!window.confirm(`Remove hotel partner "${name || 'this hotel'}"?`)) return;
+    deleteDoc(doc(db, 'restaurants', user.uid, 'hotelPartners', id))
+      .catch(err => console.error('Remove partner failed:', err));
+  };
 
   const updateOrderStatus = (orderId, status) =>
     updateDoc(doc(db, 'restaurants', user.uid, 'orders', orderId), {
       status, updatedAt: serverTimestamp(),
-    });
+    }).catch(err => console.error('Update hotel order status failed:', err));
 
   const currency = restaurant?.currency || '₹';
 
@@ -282,7 +292,7 @@ export default function HotelPartners() {
                         Revoke
                       </button>
                     )}
-                    <button onClick={() => removePartner(p.id)}
+                    <button onClick={() => removePartner(p.id, p.hotelName)}
                       style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.2)',
                         borderRadius: '8px', padding: '7px 10px', cursor: 'pointer', color: '#ef4444',
                         display: 'flex', alignItems: 'center' }}>

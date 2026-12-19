@@ -3,22 +3,13 @@ import { AdminLayout } from './Dashboard';
 import { useAuth } from '../../context/AuthContext';
 import { db } from '../../lib/firebase';
 import {
-  collection, doc, onSnapshot, addDoc, deleteDoc, updateDoc,
+  collection, doc, onSnapshot, addDoc, deleteDoc, updateDoc, getDocs,
   query, orderBy, limit, serverTimestamp
 } from 'firebase/firestore';
 import { UserPlus, Trash2, Users, Circle, ShieldCheck, Clock, PackageCheck, Link2, Copy, Check, ChevronDown } from 'lucide-react';
+import { todayKey, formatDuration } from '../../lib/orderLogic';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const todayKey = () => new Date().toISOString().slice(0, 10);
-
-function formatDuration(totalSeconds) {
-  const s = Math.max(0, Math.floor(totalSeconds || 0));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
-  return `${m}m ${String(s % 60).padStart(2, '0')}s`;
-}
-
 const timeLabel = (ts) => ts?.toDate?.()?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || '—';
 
 const STALE_ONLINE_MS = 90 * 1000; // no heartbeat for 90s → treat as offline
@@ -94,6 +85,8 @@ export default function StaffManagement() {
     if (!window.confirm(`Remove ${waiterName}? They will lose portal access immediately.`)) return;
     setError('');
     try {
+      const shiftsSnap = await getDocs(collection(db, 'restaurants', restaurantId, 'staff', id, 'shifts'));
+      await Promise.all(shiftsSnap.docs.map(d => deleteDoc(d.ref)));
       await deleteDoc(doc(db, 'restaurants', restaurantId, 'staff', id));
     } catch (err) {
       console.error('Remove waiter failed:', err);
@@ -190,10 +183,15 @@ export default function StaffManagement() {
 {`  match /restaurants/{rid}/staff/{staffId} {
     allow read: if true;
     allow create, delete: if request.auth != null && request.auth.uid == rid;
-    allow update: if true;
+    allow update: if (request.auth != null && request.auth.uid == rid) || (
+      request.resource.data.name == resource.data.name &&
+      request.resource.data.pin == resource.data.pin &&
+      request.resource.data.createdAt == resource.data.createdAt
+    );
 
     match /shifts/{shiftId} {
-      allow read, write: if true;
+      allow read, create, update: if true;
+      allow delete: if request.auth != null && request.auth.uid == rid;
     }
   }`}
         </pre>
@@ -266,11 +264,14 @@ function WaiterRow({ restaurantId, waiter, onRemove }) {
   const recentlyActive = Date.now() - lastActiveMs < STALE_ONLINE_MS;
   const online = waiter.isOnline && recentlyActive;
 
-  // Today's shifts
-  const todayShifts = (shifts || []).filter(s => s.startedAt?.toDate?.()?.toDateString?.() === new Date().toDateString());
+  // Today's shifts (using consistent local-timezone key)
+  const todayShifts = (shifts || []).filter(s => {
+    const d = s.startedAt?.toDate?.();
+    return d && todayKey(d) === todayKey();
+  });
   const hasOpenShift = todayShifts.some(s => !s.endedAt);
 
-  // Manager: force-close an abandoned shift
+  // Manager: force-close an abandoned shift and mark waiter offline
   const handleCloseShift = async (shiftId) => {
     if (!window.confirm('Close this shift now? Use this if the waiter forgot to clock out.')) return;
     setClosingId(shiftId);
@@ -278,6 +279,10 @@ function WaiterRow({ restaurantId, waiter, onRemove }) {
       await updateDoc(
         doc(db, 'restaurants', restaurantId, 'staff', waiter.id, 'shifts', shiftId),
         { endedAt: serverTimestamp() }
+      );
+      await updateDoc(
+        doc(db, 'restaurants', restaurantId, 'staff', waiter.id),
+        { isOnline: false, lastActive: serverTimestamp() }
       );
     } catch (err) {
       console.error('Close shift failed:', err);

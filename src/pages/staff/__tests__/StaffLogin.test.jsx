@@ -127,12 +127,14 @@ describe('StaffLogin — legacy /staff flow (restaurant + waiter)', () => {
       await new Promise(resolve => setTimeout(resolve, 0));
     });
     await waitFor(() => expect(screen.getByText('Dashboard Screen')).toBeInTheDocument());
-    expect(JSON.parse(localStorage.getItem('staffSession'))).toEqual({
+    const stored = JSON.parse(localStorage.getItem('staffSession'));
+    expect(stored).toMatchObject({
       restaurantId: 'rest_1',
       staffName: 'Riya',
       restaurantName: 'Spice Garden',
       staffId: 'w1',
     });
+    expect(typeof stored.loginAt).toBe('number');
     await flush();
   });
 
@@ -180,7 +182,7 @@ describe('StaffLogin — portal link mode (/staff/:restaurantId)', () => {
   it('shows a clear message when no waiters exist yet', async () => {
     waiters = [];
     setup('/staff/rest_1');
-    await waitFor(() => expect(screen.getByText('No waiters have been added yet. Ask the manager to add waiters in DinePulse Admin → Waiters.')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('No waiters have been added yet. Ask the manager to add waiters in QResto Admin → Waiters.')).toBeInTheDocument());
     await flush();
   });
 
@@ -196,17 +198,35 @@ describe('StaffLogin — portal link mode (/staff/:restaurantId)', () => {
     await waitFor(() => expect(screen.getByText('Riya')).toBeInTheDocument());
     await act(async () => {
       fireEvent.change(screen.getByRole('combobox'), { target: { value: 'w2' } });
+      fireEvent.change(screen.getByPlaceholderText('Restaurant PIN'), { target: { value: '8888' } });
       fireEvent.change(screen.getByPlaceholderText('••••'), { target: { value: '5678' } });
       fireEvent.submit(screen.getByText('Clock In 🤝').closest('form'));
       await new Promise(resolve => setTimeout(resolve, 0));
     });
     await waitFor(() => expect(screen.getByText('Dashboard Screen')).toBeInTheDocument());
-    expect(JSON.parse(localStorage.getItem('staffSession'))).toEqual({
+    const stored = JSON.parse(localStorage.getItem('staffSession'));
+    expect(stored).toMatchObject({
       restaurantId: 'rest_1',
       staffName: 'Amit',
       restaurantName: 'Spice Garden',
       staffId: 'w2',
     });
+    expect(typeof stored.loginAt).toBe('number');
+    await flush();
+  });
+
+  it('rejects portal login when restaurant PIN is wrong', async () => {
+    setup('/staff/rest_1');
+    await waitFor(() => expect(screen.getByText('Riya')).toBeInTheDocument());
+    await act(async () => {
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: 'w2' } });
+      fireEvent.change(screen.getByPlaceholderText('Restaurant PIN'), { target: { value: '0000' } });
+      fireEvent.change(screen.getByPlaceholderText('••••'), { target: { value: '5678' } });
+      fireEvent.submit(screen.getByText('Clock In 🤝').closest('form'));
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    expect(await screen.findByText('Incorrect restaurant access PIN.')).toBeInTheDocument();
+    expect(localStorage.getItem('staffSession')).toBeNull();
     await flush();
   });
 });

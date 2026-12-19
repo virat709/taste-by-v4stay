@@ -1,8 +1,8 @@
 {
-  "name": "dinepulse-by-v4stay",
+  "name": "qresto-by-v4stay",
   "private": true,
   "version": "1.0.0",
-  "description": "DinePulse — Next-Generation QR-Code Digital Menu, Contactless Ordering & Restaurant Automation System by v4stay.",
+  "description": "QResto — Next-Generation QR-Code Digital Menu, Contactless Ordering & Restaurant Automation System by v4stay.",
   "type": "module",
   "homepage": "https://taste.v4stay.com",
   "repository": {

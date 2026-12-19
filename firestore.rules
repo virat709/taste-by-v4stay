@@ -1,115 +1,185 @@
 rules_version = '2';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// DinePulse — Complete Firestore Security Rules
-// Covers: restaurants, menu (categories/items), tables & QR, orders,
-//         feedback, payments, waiters/staff portal + shift logs,
-//         hotel partners (V4Stay integration key flow)
-//
+// QResto — Hardened Firestore Security Rules
 // Publish: Firebase Console → Firestore Database → Rules → paste → Publish
+//
+// IMPORTANT:
+// - Never allow client writes to `plan: 'paid'` or `status: 'approved'`.
+//   Plan activation MUST happen server-side via Razorpay webhook / Cloud Function
+//   using the Firebase Admin SDK (which bypasses rules).
+// - Sensitive config (`staffPin`, `integrationKey`) should be moved into
+//   `/restaurants/{rid}/secrets/config` once the backend auth endpoints exist.
+//   Until then, owner-only fields are protected from tampering on write.
 // ─────────────────────────────────────────────────────────────────────────────
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function isOwner(rid) {
+      return request.auth != null && request.auth.uid == rid;
+    }
+
+    // ── Public Contact Messages (written from /contact form) ──────────────
+    // Anyone may submit; only backend Admin SDK / Firebase Console may read.
+    match /contactMessages/{mid} {
+      allow create: if
+        request.resource.data.keys().hasOnly(['name', 'email', 'message', 'createdAt']) &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() > 0 &&
+        request.resource.data.name.size() <= 120 &&
+        request.resource.data.email is string &&
+        request.resource.data.email.size() > 3 &&
+        request.resource.data.email.size() <= 200 &&
+        request.resource.data.message is string &&
+        request.resource.data.message.size() > 0 &&
+        request.resource.data.message.size() <= 4000;
+      allow read, update, delete: if false;
+    }
+
     // ── Restaurants ────────────────────────────────────────────────────────
     // Restaurant doc id == owner's Auth uid.
-    // Public read: guests scan QR menu, staff enter restaurant ID.
-    // Only the owner can create/update their restaurant (signup, settings, plan).
+    // Public read: guests scan QR menus, staff verify restaurant exists.
+    // Owners CANNOT self-upgrade `plan` to 'paid' or forge `trialEndsAt`.
     match /restaurants/{rid} {
       allow read: if true;
-      allow create, update, delete:
-        if request.auth != null && request.auth.uid == rid;
+
+      allow create: if isOwner(rid) &&
+        request.resource.data.ownerId == rid &&
+        (!('plan' in request.resource.data) || request.resource.data.plan in ['free', 'trial']);
+
+      allow update: if isOwner(rid) &&
+        // Subscription state may only be changed by the trusted backend (Admin SDK)
+        request.resource.data.get('plan', resource.data.get('plan', 'free')) ==
+          resource.data.get('plan', 'free') &&
+        request.resource.data.get('upgradedAt', resource.data.get('upgradedAt', null)) ==
+          resource.data.get('upgradedAt', null) &&
+        request.resource.data.get('trialEndsAt', resource.data.get('trialEndsAt', null)) ==
+          resource.data.get('trialEndsAt', null) &&
+        request.resource.data.get('trialStartedAt', resource.data.get('trialStartedAt', null)) ==
+          resource.data.get('trialStartedAt', null);
+
+      allow delete: if isOwner(rid);
 
       // ── Orders ────────────────────────────────────────────────────────────
-      // Guests place orders (no auth), waiters claim them, kitchen updates
-      // status, owner reads analytics. Anyone with the restaurant ID can
-      // interact — same trust level the guest ordering flow already uses.
+      // Create: validated guest order (must start 'pending', cannot forge 'paid',
+      //         non-negative numeric total, non-empty items array).
+      // Update: owner or authenticated flow may advance status / claim fields.
+      // Delete: owner ONLY (prevents diners from wiping orders).
       match /orders/{oid} {
-        allow read, write: if true;
+        allow read: if true;
+
+        allow create: if
+          request.resource.data.status == 'pending' &&
+          request.resource.data.items is list &&
+          request.resource.data.items.size() > 0 &&
+          request.resource.data.total is number &&
+          request.resource.data.total >= 0 &&
+          (!('paymentStatus' in request.resource.data) ||
+            request.resource.data.paymentStatus in ['unpaid', 'pending', 'pending_verification']);
+
+        allow update: if isOwner(rid) || (
+          // Non-owner devices (waiter/kitchen tablets) cannot alter totals,
+          // items, table identity, or mark orders as 'paid'.
+          request.resource.data.get('total', resource.data.total) == resource.data.total &&
+          request.resource.data.get('items', resource.data.items) == resource.data.items &&
+          request.resource.data.get('tableNumber', resource.data.get('tableNumber', null)) ==
+            resource.data.get('tableNumber', null) &&
+          request.resource.data.get('paymentStatus', resource.data.get('paymentStatus', null)) ==
+            resource.data.get('paymentStatus', null) &&
+          request.resource.data.status in ['pending', 'confirmed', 'preparing', 'ready', 'completed', 'delivered', 'cancelled']
+        );
+
+        allow delete: if isOwner(rid);
       }
 
       // ── Hotel Partners (V4Stay integration) ────────────────────────────────
-      // Hotel managers create a partnership request ONLY with the restaurant's
-      // current Integration Key. The V4Stay hotel client must include:
-      //   integrationKey: <key pasted by hotel admin>, status: 'pending'
-      // and must READ its request status with a constrained query:
-      //   where('integrationKey', '==', key)
-      // Owner (auth.uid == rid) approves / revokes / deletes.
-      // A hotel can never self-approve: status is forced to 'pending' on create
-      // and updates are owner-only.
+      // Hotel managers create a 'pending' request with the current Integration Key.
+      // Owner approves / rejects / deletes.
+      // Existing approved partners keep read access even after the restaurant
+      // rotates its integrationKey (so rotating a leaked key won't break live hotels).
       match /hotelPartners/{partnerId} {
         allow create: if
           request.resource.data.status == 'pending' &&
           request.resource.data.integrationKey ==
             get(/databases/$(database)/documents/restaurants/$(rid)).data.integrationKey;
-        allow update, delete:
-          if request.auth != null && request.auth.uid == rid;
-        allow read:
-          if request.auth != null && request.auth.uid == rid ||
-             resource.data.integrationKey ==
-               get(/databases/$(database)/documents/restaurants/$(rid)).data.integrationKey;
+        allow update, delete: if isOwner(rid);
+        allow read: if isOwner(rid) ||
+          resource.data.status == 'approved' ||
+          resource.data.integrationKey ==
+            get(/databases/$(database)/documents/restaurants/$(rid)).data.integrationKey;
       }
 
       // ── Menu: categories + nested items ───────────────────────────────────
       match /categories/{cid} {
         allow read: if true;
-        allow create, update, delete:
-          if request.auth != null && request.auth.uid == rid;
+        allow create, update, delete: if isOwner(rid);
 
         match /items/{iid} {
           allow read: if true;
-          allow create, update, delete:
-            if request.auth != null && request.auth.uid == rid;
+          allow create, update, delete: if isOwner(rid);
         }
       }
 
-      // ── Tables & QR codes ─────────────────────────────────────────────────
+      // ── Tables & encrypted QR tokens ──────────────────────────────────────
       match /tables/{tid} {
         allow read: if true;
-        allow create, update, delete:
-          if request.auth != null && request.auth.uid == rid;
+        allow create, update, delete: if isOwner(rid);
       }
 
       // ── Waiters / Staff portal ────────────────────────────────────────────
-      // read     : waiter portal loads the waiter list (to pick own name)
-      // create   : only the owner (manager adds waiters)
-      // delete   : only the owner (manager removes waiters)
-      // update   : waiter device (clock in/out, 30s heartbeat, pickup counter)
-      //            — but the waiter name and personal PIN are IMMUTABLE for
-      //            unauthenticated devices: identity changes only via the
-      //            manager (delete + re-add). Prevents anyone with the
-      //            restaurant ID from rewriting a waiter's credentials.
+      // Waiter name and personal PIN are IMMUTABLE for unauthenticated devices.
+      // Only the owner can create, delete, or change identity/credentials.
       match /staff/{sid} {
         allow read: if true;
-        allow create, delete:
-          if request.auth != null && request.auth.uid == rid;
-        allow update:
-          if request.resource.data.name == resource.data.name &&
-             request.resource.data.pin == resource.data.pin;
+        allow create, delete: if isOwner(rid);
+        allow update: if isOwner(rid) || (
+          request.resource.data.name == resource.data.name &&
+          request.resource.data.pin == resource.data.pin &&
+          request.resource.data.createdAt == resource.data.createdAt
+        );
 
-        // ── Shift logs (manager-maintained duty records) ────────────────────
-        // One doc per duty shift: startedAt, endedAt, onlineSeconds,
-        // ordersPicked. Waiter device creates/ends its own shift; manager
-        // may close shifts that were never clocked out.
+        // ── Shift logs ──────────────────────────────────────────────────────
+        // Delete is owner-only so staff devices cannot erase shift history.
         match /shifts/{shiftId} {
-          allow read, write: if true;
+          allow read: if true;
+          allow create: if
+            request.resource.data.onlineSeconds is number &&
+            request.resource.data.onlineSeconds >= 0 &&
+            request.resource.data.ordersPicked is number &&
+            request.resource.data.ordersPicked >= 0;
+          allow update: if isOwner(rid) || (
+            request.resource.data.get('startedAt', resource.data.get('startedAt', null)) ==
+              resource.data.get('startedAt', null) &&
+            request.resource.data.get('onlineSeconds', 0) >= resource.data.get('onlineSeconds', 0) &&
+            request.resource.data.get('ordersPicked', 0) >= resource.data.get('ordersPicked', 0)
+          );
+          allow delete: if isOwner(rid);
         }
       }
 
       // ── Feedback ──────────────────────────────────────────────────────────
-      // Guests submit; only the owner reads the ratings.
+      // Guests submit validated ratings (1-5); only the owner reads/manages.
       match /feedback/{fid} {
-        allow create: if true;
-        allow read: if request.auth != null && request.auth.uid == rid;
-        allow update, delete:
-          if request.auth != null && request.auth.uid == rid;
+        allow create: if
+          request.resource.data.rating is number &&
+          request.resource.data.rating >= 1 &&
+          request.resource.data.rating <= 5;
+        allow read, update, delete: if isOwner(rid);
       }
 
-      // ── Payments (plan upgrades) ──────────────────────────────────────────
+      // ── Payments (plan upgrades — Razorpay ONLY, no manual self-approval) ─
+      // Clients can record a Razorpay payment attempt as 'pending_verification'.
+      // Only the trusted backend (Admin SDK / webhook) may mark 'approved' or
+      // mutate/delete payment records.
       match /payments/{pid} {
-        allow read, write:
-          if request.auth != null && request.auth.uid == rid;
+        allow read: if isOwner(rid);
+        allow create: if isOwner(rid) &&
+          request.resource.data.method == 'Razorpay' &&
+          request.resource.data.status == 'pending_verification' &&
+          request.resource.data.paymentId is string &&
+          request.resource.data.paymentId.size() > 0;
+        allow update, delete: if false;
       }
     }
   }

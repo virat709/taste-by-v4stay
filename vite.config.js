@@ -24,7 +24,7 @@ export default defineConfig({
         "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://*.firebaseapp.com https://*.firebase.google.com https://checkout.razorpay.com",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://checkout.razorpay.com",
         "font-src 'self' https://fonts.gstatic.com",
-        "img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://firebasestorage.googleapis.com",
+        "img-src 'self' data: blob: https: http:",
         "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebase.google.com wss://*.firebaseio.com https://firebasestorage.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.razorpay.com wss://*.razorpay.com",
         "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://api.razorpay.com",
         "object-src 'none'",
